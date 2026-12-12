@@ -5532,6 +5532,11 @@ const MaintenanceAdminPanelWrapper = () => {
   return <MaintenanceAdminPanel isDark={isDark} />;
 };
 
+const MaintenancePopupWrapper = () => {
+  const { isDark } = React.useContext(ThemeContext);
+  return <MaintenancePopup isDark={isDark} />;
+};
+
 const ChatbotRouteWrapper = () => {
   const location = useLocation();
   return location.pathname === '/maintenance' ? null : <BioMuseumAIChatbot />;
@@ -5576,7 +5581,7 @@ function App() {
               <HelmetProvider>
                 <div className="App">
                   <BrowserRouter>
-                    <MaintenancePopup />
+                    <MaintenancePopupWrapper />
                     <Routes>
                       <Route path="/" element={<Homepage />} />
                       <Route path="/organisms" element={<OrganismsPage />} />
