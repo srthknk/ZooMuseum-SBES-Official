@@ -397,21 +397,23 @@ const Homepage = () => {
         </div>
       </header>
 
-      {/* Hero Section with Video Background */}
+      {/* Hero Section with Animated Wildlife */}
       <section className="home-hero relative w-full overflow-hidden">
-        <video 
-          autoPlay 
-          muted 
-          loop 
-          preload="metadata"
-          className="home-hero-video absolute top-0 left-0 w-full h-full object-cover"
-          playsInline
-          aria-hidden="true"
-        >
-          <source src="https://res.cloudinary.com/dhmgyv2ps/video/upload/v1764422065/Generated_File_November_29_2025_-_6_34PM_gvi1ux.mp4" type="video/mp4" />
-          Your browser does not support the video tag.
-        </video>
-        
+        <div className="home-wildlife-scene" aria-hidden="true">
+          <span className="home-wildlife-sun"></span>
+          <span className="home-wildlife-cloud home-wildlife-cloud-one"></span>
+          <span className="home-wildlife-cloud home-wildlife-cloud-two"></span>
+          <div className="home-wildlife-glow"></div>
+          <span className="home-wildlife-runner home-wildlife-deer"><span>🦌</span></span>
+          <span className="home-wildlife-runner home-wildlife-elephant"><span>🐘</span></span>
+          <span className="home-wildlife-runner home-wildlife-lion"><span>🦁</span></span>
+          <span className="home-wildlife-runner home-wildlife-zebra"><span>🦓</span></span>
+          <span className="home-wildlife-runner home-wildlife-tiger"><span>🐅</span></span>
+          <span className="home-wildlife-runner home-wildlife-monkey"><span>🐒</span></span>
+          <span className="home-wildlife-runner home-wildlife-parrot"><span>🦜</span></span>
+          <div className="home-wildlife-ground"></div>
+        </div>
+
         <div className="home-hero-overlay absolute inset-0"></div>
         <div className="home-hero-atmosphere" aria-hidden="true">
           <span className="home-floating-leaf home-floating-leaf-one"><i className="fa-solid fa-leaf"></i></span>
