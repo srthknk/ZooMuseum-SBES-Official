@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Query, Header, UploadFile, File
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Query, Header, UploadFile, File, Request
 from fastapi.responses import Response
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
@@ -18,6 +18,7 @@ import qrcode
 import io
 import base64
 import hashlib
+import hmac
 import json
 import requests
 import ssl
@@ -25,6 +26,12 @@ import asyncio
 import socket
 import dns.resolver
 import jwt
+import secrets
+from datetime import timezone
+try:
+    from backend.rate_limiter import RateLimiter
+except ImportError:
+    from rate_limiter import RateLimiter
 
 # IST Timezone Configuration
 IST = pytz.timezone('Asia/Kolkata')
@@ -44,6 +51,10 @@ except ImportError:
 # Ensure UTF-8 output on Windows
 if sys.platform == 'win32':
     os.environ['PYTHONIOENCODING'] = 'utf-8'
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -84,16 +95,6 @@ async def init_mongodb():
     max_retries = 15  # Increased from 10 to 15
     retry_count = 0
     
-    # Test DNS resolution first
-    try:
-        print("[INFO] Testing DNS resolution for MongoDB...")
-        dns_records = await asyncio.get_event_loop().getaddrinfo(
-            'ac-ojscwyo-shard-00-00.m30zoo4.mongodb.net', 27017
-        )
-        print(f"[OK] DNS resolved successfully: {len(dns_records)} records found")
-    except Exception as e:
-        print(f"[WARN] DNS resolution failed: {str(e)[:100]}")
-    
     while retry_count < max_retries:
         try:
             print(f"[INFO] Attempting MongoDB connection (attempt {retry_count + 1}/{max_retries})...")
@@ -113,7 +114,7 @@ async def init_mongodb():
                 'appName': 'biomuseum',
             }
             
-            print(f"[INFO] MongoDB URL: {MONGO_URL[:50]}...")
+            print("[INFO] Connecting to configured MongoDB cluster...")
             client = AsyncIOMotorClient(MONGO_URL, **client_kwargs)
             
             # Verify connection with extended timeout
@@ -136,6 +137,17 @@ async def init_mongodb():
             visitors_collection = db.visitors
             config_notes_collection = db.config_notes
             payments_collection = db.payments
+
+            legacy_sessions = await admin_sessions_collection.update_many(
+                {"token": {"$exists": True}},
+                {"$unset": {"token": ""}},
+            )
+            if legacy_sessions.modified_count:
+                logging.warning(
+                    "Removed plaintext tokens from %s legacy admin sessions; those sessions must sign in again",
+                    legacy_sessions.modified_count,
+                )
+            await admin_sessions_collection.create_index("token_hash", sparse=True)
             
             # Test that we can actually query
             test_count = await organisms_collection.count_documents({})
@@ -209,8 +221,10 @@ async def init_mongodb():
                 await asyncio.sleep(wait_time)
         except Exception as e:
             retry_count += 1
-            error_msg = str(e)[:200]
-            print(f"[WARN] MongoDB connection error (attempt {retry_count}/{max_retries}): {error_msg}")
+            print(
+                f"[WARN] MongoDB connection error (attempt {retry_count}/{max_retries}): "
+                f"{type(e).__name__}"
+            )
             if retry_count < max_retries:
                 wait_time = min(20, 5 ** (retry_count - 1) // 50)  # Increased wait time
                 print(f"[INFO] Retrying in {wait_time} seconds...")
@@ -219,43 +233,11 @@ async def init_mongodb():
     # WARN: MongoDB connection failed - server will start but without database
     # The /health endpoint will still work, but API endpoints will fail gracefully
     error_msg = (
-        "\n" + "="*80 + "\n"
-        "[CRITICAL] ✗ MONGODB CONNECTION FAILED\n"
-        "\n"
-        "Server is starting in DEGRADED MODE (health endpoint available).\n"
-        "API endpoints will return database connection errors.\n"
-        "\n"
-        "REQUIRED ACTIONS TO FIX DATABASE CONNECTIVITY:\n"
-        "1. Configure MongoDB Atlas IP Whitelist IMMEDIATELY:\n"
-        "   - Go to: https://cloud.mongodb.com\n"
-        "   - Log in with your account\n"
-        "   - Select 'biomuseum' cluster\n"
-        "   - Go to 'Network Access' in the left sidebar\n"
-        "   - Click 'ADD IP ADDRESS'\n"
-        "   - Click 'ALLOW ACCESS FROM ANYWHERE'\n"
-        "   - Enter 0.0.0.0/0 (allows all IPs)\n"
-        "   - Click 'Confirm'\n"
-        "   - WAIT 5-10 MINUTES for the rule to apply\n"
-        "\n"
-        "2. Verify your MongoDB cluster is running:\n"
-        "   - Go to MongoDB Atlas Dashboard\n"
-        "   - Check cluster status is 'Running'\n"
-        "   - No alerts or warnings\n"
-        "\n"
-        "3. After whitelist is configured, REDEPLOY on Render:\n"
-        "   - Go to your Render dashboard\n"
-        "   - Click 'Manual Deploy' or push new commit to GitHub\n"
-        "\n"
-        "Current credentials:\n"
-        f"   - URL: {MONGO_URL[:60]}...\n"
-        f"   - Database: {os.environ.get('DB_NAME', 'biomuseum')}\n"
-        "\n"
-        "NOTE: This application requires MongoDB for API functionality.\n"
-        "The /health endpoint will work, but API calls will fail.\n"
-        "="*80
+        "MongoDB connection failed after %s attempts. Running in degraded mode; "
+        "database-backed API requests are unavailable. Verify DNS, cluster availability, "
+        "and that the backend's egress address is allowed by the database network policy."
     )
-    print(error_msg)
-    logging.error(error_msg)
+    logging.error(error_msg, max_retries)
     # Don't raise - let server start in degraded mode
 
 # Define Models
@@ -290,7 +272,7 @@ class OrganismUpdate(BaseModel):
 class AdminLogin(BaseModel):
     username: Optional[str] = None
     phone_number: Optional[str] = None
-    password: str
+    password: str = Field(..., min_length=1, max_length=128)
     
     @validator('username', 'phone_number', pre=True, always=True)
     def check_credentials(cls, v, values):
@@ -301,6 +283,15 @@ class AdminLogin(BaseModel):
                 return v
         return v
 
+class MaintenanceAdminLogin(AdminLogin):
+    accepted_conditions: bool
+
+class GoogleAdminLogin(BaseModel):
+    token: str = Field(..., min_length=1, max_length=8192)
+
+class MaintenanceGoogleAdminLogin(GoogleAdminLogin):
+    accepted_conditions: bool
+
 class AdminToken(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -308,12 +299,12 @@ class AdminToken(BaseModel):
 # Admin Management Models
 class AdminRegister(BaseModel):
     username: str
-    password: str
+    password: str = Field(..., min_length=12, max_length=128)
     phone_number: str
     email: Optional[str] = None
 
 class AdminUpdate(BaseModel):
-    password: Optional[str] = None
+    password: Optional[str] = Field(default=None, min_length=12, max_length=128)
     phone_number: Optional[str] = None
 
 class AdminResponse(BaseModel):
@@ -642,64 +633,93 @@ def generate_qr_code(organism_id: str) -> str:
 
 security = HTTPBearer()
 
-async def verify_admin_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    """
-    Verify admin token from:
-    1. Hardcoded username/password (admin:adminSBES)
-    2. Google OAuth authorized emails
-    3. Active sessions stored in database (for registered admins)
-    """
-    received_token = credentials.credentials
-    logging.info(f"[VERIFY TOKEN] Attempting to verify: {received_token[:20]}...")
-    
-    # Check for hardcoded username/password token
-    expected_token_admin = hashlib.sha256("admin:adminSBES".encode()).hexdigest()
-    if received_token == expected_token_admin:
-        logging.info("[VERIFY TOKEN] ✓ SUCCESS: Hardcoded admin token matched")
-        return True
-    
-    # Check for Google OAuth tokens from authorized emails
-    authorized_emails_str = os.environ.get('AUTHORIZED_ADMIN_EMAILS', '')
-    if authorized_emails_str:
-        authorized_emails = [e.strip().lower() for e in authorized_emails_str.split(',')]
-        for email in authorized_emails:
-            expected_token_email = hashlib.sha256(f"admin:{email}".encode()).hexdigest()
-            if received_token == expected_token_email:
-                logging.info(f"[VERIFY TOKEN] ✓ SUCCESS: Google OAuth email token matched {email}")
-                return True
-    
-    # Check against stored admin sessions in database
-    if admin_sessions_collection is not None:
+ADMIN_SESSION_DAYS = 12
+ADMIN_PASSWORD_ITERATIONS = 310_000
+admin_auth_limiter = RateLimiter()
+
+
+def hash_admin_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, ADMIN_PASSWORD_ITERATIONS)
+    return "pbkdf2_sha256${}${}${}".format(
+        ADMIN_PASSWORD_ITERATIONS,
+        base64.urlsafe_b64encode(salt).decode("ascii").rstrip("="),
+        base64.urlsafe_b64encode(digest).decode("ascii").rstrip("="),
+    )
+
+
+def verify_admin_password(password: str, stored_hash: str) -> tuple:
+    if not isinstance(stored_hash, str):
+        return False, False
+    if stored_hash.startswith("pbkdf2_sha256$"):
         try:
-            logging.info("[VERIFY TOKEN] Checking admin_sessions collection...")
-            current_time = datetime.now(pytz.timezone('Asia/Kolkata')).isoformat()
-            logging.debug(f"[VERIFY TOKEN] Current time: {current_time}")
-            
-            session = await admin_sessions_collection.find_one({
-                "token": received_token,
-                "expires_at": {"$gt": current_time}
-            })
-            
-            if session:
-                logging.info(f"[VERIFY TOKEN] ✓ SUCCESS: Found valid session for user '{session.get('username')}'")
-                return True
-            else:
-                # Check if token exists but is expired
-                expired_session = await admin_sessions_collection.find_one({"token": received_token})
-                if expired_session:
-                    logging.warning(f"[VERIFY TOKEN] ✗ EXPIRED: Token expired at {expired_session.get('expires_at')}, current: {current_time}")
-                else:
-                    logging.warning(f"[VERIFY TOKEN] ✗ NOT FOUND: Token not in admin_sessions collection")
-        except Exception as e:
-            logging.error(f"[VERIFY TOKEN] ✗ ERROR checking sessions: {e}")
-            import traceback
-            traceback.print_exc()
-    else:
-        logging.error("[VERIFY TOKEN] ✗ CRITICAL: admin_sessions_collection is None!")
-    
-    # If no token matches, raise error
-    logging.error(f"[VERIFY TOKEN] ✗ FAILED: Token not verified: {received_token[:20]}...")
-    raise HTTPException(status_code=401, detail="Invalid admin token")
+            scheme, iteration_text, salt_text, digest_text = stored_hash.split("$", 3)
+            iterations = int(iteration_text)
+            if scheme != "pbkdf2_sha256" or not 100_000 <= iterations <= 1_000_000:
+                return False, False
+            salt = base64.urlsafe_b64decode(salt_text + "=" * (-len(salt_text) % 4))
+            expected = base64.urlsafe_b64decode(digest_text + "=" * (-len(digest_text) % 4))
+            actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+            return hmac.compare_digest(actual, expected), False
+        except (ValueError, TypeError):
+            return False, False
+
+    legacy_hash = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy_hash, stored_hash), True
+
+
+async def create_admin_session(
+    username: str,
+    role: str = "admin",
+    auth_type: str = "password",
+    consent_version: Optional[str] = None,
+) -> str:
+    if admin_sessions_collection is None:
+        raise HTTPException(status_code=503, detail="Admin authentication is temporarily unavailable")
+
+    token = secrets.token_urlsafe(48)
+    now = datetime.now(timezone.utc)
+    await admin_sessions_collection.insert_one({
+        "session_id": str(uuid.uuid4()),
+        "token_hash": hashlib.sha256(token.encode("utf-8")).hexdigest(),
+        "username": username,
+        "role": role,
+        "auth_type": auth_type,
+        "created_at": now,
+        "expires_at": now + timedelta(days=ADMIN_SESSION_DAYS),
+        "terms_version": consent_version,
+        "terms_accepted_at": now if consent_version else None,
+    })
+    return token
+
+
+async def rate_limit_admin_auth(request: Request):
+    client_ip = request.client.host if request.client else "unknown"
+    allowed, retry_after = await admin_auth_limiter.check_rate_limit(
+        f"admin-auth:{client_ip}",
+        requests_per_minute=5,
+        requests_per_hour=30,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many sign-in attempts. Try again later.",
+            headers={"Retry-After": str(int(retry_after or 60))},
+        )
+
+
+async def verify_admin_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    token_hash = hashlib.sha256(credentials.credentials.encode("utf-8")).hexdigest()
+    if admin_sessions_collection is None:
+        raise HTTPException(status_code=503, detail="Admin authentication is temporarily unavailable")
+
+    session = await admin_sessions_collection.find_one({
+        "token_hash": token_hash,
+        "expires_at": {"$gt": datetime.now(timezone.utc)},
+    })
+    if not session:
+        raise HTTPException(status_code=401, detail="Admin session is invalid or expired")
+    return session
 
 def verify_gmail_token(authorization: str = Header(None)):
     """
@@ -1372,141 +1392,55 @@ Guidelines:
             "message": "Identification failed"
         }
 
-@api_router.post("/admin/login", response_model=AdminToken)
-async def admin_login(login: AdminLogin):
-    try:
-        # Validate that at least one credential is provided
-        if not login.username and not login.phone_number:
-            raise HTTPException(status_code=400, detail="Username or phone number required")
-        
-        logging.info(f"Admin login attempt - Username: {login.username}, Phone: {login.phone_number}")
-        
-        # Check maintenance admin first (sarthaknk07)
-        if login.username == "sarthaknk07" and login.password == "adminSarthak":
-            logging.info("[LOGIN] ✓ Matched maintenance admin credentials")
-            token = hashlib.sha256("sarthaknk07:adminSarthak".encode()).hexdigest()
-            logging.info(f"[LOGIN] Token generated: {token[:30]}...")
-            
-            # Store the token in admin_sessions for verification
-            try:
-                if admin_sessions_collection is not None:
-                    now = datetime.now(pytz.timezone('Asia/Kolkata'))
-                    expires = now + timedelta(days=30)
-                    insert_result = await admin_sessions_collection.insert_one({
-                        "token": token,
-                        "username": "sarthaknk07",
-                        "role": "maintenance_admin",
-                        "created_at": now.isoformat(),
-                        "expires_at": expires.isoformat()
-                    })
-                    logging.info(f"[LOGIN] ✓ Token stored in admin_sessions. Inserted ID: {insert_result.inserted_id}")
-                else:
-                    logging.error("[LOGIN] ✗ admin_sessions_collection is None!")
-            except Exception as e:
-                logging.error(f"[LOGIN] ✗ Failed to store token: {e}")
-                import traceback
-                traceback.print_exc()
-            
-            logging.info("[LOGIN] ✓ LOGIN SUCCESS for maintenance admin")
-            return AdminToken(access_token=token)
-        
-        # Check hardcoded default admin first
-        if login.username == "admin" and login.password == "adminSBES":
-            logging.info("[LOGIN] ✓ Matched hardcoded admin credentials")
-            token = hashlib.sha256("admin:adminSBES".encode()).hexdigest()
-            logging.info(f"[LOGIN] Token generated: {token[:30]}...")
-            
-            # Store the token in admin_sessions for verification
-            try:
-                if admin_sessions_collection is not None:
-                    now = datetime.now(pytz.timezone('Asia/Kolkata'))
-                    expires = now + timedelta(days=30)
-                    insert_result = await admin_sessions_collection.insert_one({
-                        "token": token,
-                        "username": "admin",
-                        "created_at": now.isoformat(),
-                        "expires_at": expires.isoformat()
-                    })
-                    logging.info(f"[LOGIN] ✓ Token stored in admin_sessions. Inserted ID: {insert_result.inserted_id}")
-                else:
-                    logging.error("[LOGIN] ✗ admin_sessions_collection is None!")
-            except Exception as e:
-                logging.error(f"[LOGIN] ✗ Failed to store token: {e}")
-                import traceback
-                traceback.print_exc()
-            
-            logging.info("[LOGIN] ✓ LOGIN SUCCESS for hardcoded admin")
-            return AdminToken(access_token=token)
-        
-        # Check admins collection by username or phone number
-        query = {}
-        if login.username:
-            query["username"] = login.username
-        if login.phone_number:
-            if query:  # If we already have a username, check both
-                admin_user = await admins_collection.find_one({"$or": [{"username": login.username}, {"phone_number": login.phone_number}]})
-            else:
-                admin_user = await admins_collection.find_one({"phone_number": login.phone_number})
-        else:
-            admin_user = await admins_collection.find_one(query)
-        
-        logging.info(f"[LOGIN] Query: {query}")
-        if admin_user:
-            logging.info(f"[LOGIN] ✓ Admin found in database: {admin_user.get('username')}")
-            password_hash = hashlib.sha256(login.password.encode()).hexdigest()
-            stored_hash = admin_user.get("password_hash")
-            
-            if password_hash == stored_hash:
-                logging.info(f"[LOGIN] ✓ Password hash matched for {admin_user.get('username')}")
-            else:
-                logging.warning(f"[LOGIN] ✗ Password hash MISMATCH for {admin_user.get('username')}")
-                logging.debug(f"       Expected: {stored_hash[:20]}...")
-                logging.debug(f"       Got:      {password_hash[:20]}...")
-            
-            is_active = admin_user.get("is_active", True)
-            logging.info(f"[LOGIN] Admin is_active: {is_active}")
-            
-            if admin_user.get("password_hash") == password_hash and admin_user.get("is_active", True):
-                identifier = login.username or login.phone_number
-                token = hashlib.sha256(f"{identifier}:{login.password}".encode()).hexdigest()
-                logging.info(f"[LOGIN] ✓ Generating token for identifier: {identifier}")
-                logging.info(f"[LOGIN] Token generated: {token[:30]}...")
-                
-                # Store the token in admin_sessions for verification
-                try:
-                    if admin_sessions_collection is not None:
-                        now = datetime.now(pytz.timezone('Asia/Kolkata'))
-                        expires = now + timedelta(days=30)
-                        insert_result = await admin_sessions_collection.insert_one({
-                            "token": token,
-                            "username": admin_user.get("username"),
-                            "created_at": now.isoformat(),
-                            "expires_at": expires.isoformat()
-                        })
-                        logging.info(f"[LOGIN] ✓ Token stored in admin_sessions. Inserted ID: {insert_result.inserted_id}")
-                    else:
-                        logging.error("[LOGIN] ✗ admin_sessions_collection is None!")
-                except Exception as e:
-                    logging.error(f"[LOGIN] ✗ Failed to store token: {e}")
-                    import traceback
-                    traceback.print_exc()
-                
-                logging.info(f"[LOGIN] ✓ LOGIN SUCCESS for {admin_user.get('username')}")
-                return AdminToken(access_token=token)
-            else:
-                logging.warning(f"[LOGIN] ✗ Password check or inactive status failed")
-        else:
-            logging.warning(f"[LOGIN] ✗ Admin not found with query: {query}")
-        
-        logging.warning(f"[LOGIN] ✗ Login failed - admin not found or invalid password")
+async def authenticate_admin_user(login: AdminLogin, consent_version: Optional[str] = None) -> str:
+    if not login.username and not login.phone_number:
+        raise HTTPException(status_code=400, detail="Username or phone number required")
+    if admins_collection is None:
+        raise HTTPException(status_code=503, detail="Admin authentication is temporarily unavailable")
+
+    identifiers = []
+    if login.username:
+        identifiers.append({"username": login.username.strip()})
+    if login.phone_number:
+        identifiers.append({"phone_number": login.phone_number.strip()})
+    admin_user = await admins_collection.find_one({"$or": identifiers})
+
+    if not admin_user or not admin_user.get("is_active", True):
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    except HTTPException:
-        raise
-    except Exception as e:
-        logging.error(f"Admin login error: {e}")
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail="Login failed")
+
+    password_matches, legacy_hash = verify_admin_password(
+        login.password,
+        admin_user.get("password_hash", ""),
+    )
+    if not password_matches:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    if legacy_hash:
+        await admins_collection.update_one(
+            {"_id": admin_user["_id"], "password_hash": admin_user["password_hash"]},
+            {"$set": {"password_hash": hash_admin_password(login.password), "updated_at": get_ist_now()}},
+        )
+
+    token = await create_admin_session(
+        admin_user.get("username") or admin_user.get("phone_number"),
+        admin_user.get("role", "admin"),
+        consent_version=consent_version,
+    )
+    logging.info("Admin login successful for account %s", admin_user.get("username", "unknown"))
+    return token
+
+
+@api_router.post("/admin/login", response_model=AdminToken, dependencies=[Depends(rate_limit_admin_auth)])
+async def admin_login(login: AdminLogin):
+    return AdminToken(access_token=await authenticate_admin_user(login))
+
+
+@api_router.post("/maintenance/admin/login", response_model=AdminToken, dependencies=[Depends(rate_limit_admin_auth)])
+async def maintenance_admin_login(login: MaintenanceAdminLogin):
+    if not login.accepted_conditions:
+        raise HTTPException(status_code=400, detail="Accept the maintenance access conditions before signing in")
+    token = await authenticate_admin_user(login, consent_version="maintenance-console-v1")
+    return AdminToken(access_token=token)
 
 @api_router.post("/admin/register", response_model=AdminResponse)
 async def register_admin(admin_data: AdminRegister, _: bool = Depends(verify_admin_token)):
@@ -1519,7 +1453,7 @@ async def register_admin(admin_data: AdminRegister, _: bool = Depends(verify_adm
         
         # Create new admin
         admin_id = str(uuid.uuid4())
-        password_hash = hashlib.sha256(admin_data.password.encode()).hexdigest()
+        password_hash = hash_admin_password(admin_data.password)
         
         new_admin = {
             "id": admin_id,
@@ -1552,33 +1486,66 @@ async def register_admin(admin_data: AdminRegister, _: bool = Depends(verify_adm
         logging.error(f"Admin registration error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.get("/admin/debug/sessions")
-async def debug_sessions():
-    """Debug endpoint - check stored admin sessions (FOR DEBUGGING ONLY)"""
+@api_router.get("/admin/sessions")
+async def get_admin_sessions(current_session: dict = Depends(verify_admin_token)):
     try:
-        if not admin_sessions_collection:
-            return {"error": "admin_sessions_collection is None"}
-        
-        sessions = await admin_sessions_collection.find().to_list(100)
-        result = []
-        for session in sessions:
-            session.pop("_id", None)
-            result.append({
-                "username": session.get("username"),
-                "token": session.get("token", "")[:20] + "...",
-                "created_at": session.get("created_at"),
-                "expires_at": session.get("expires_at"),
-                "expired": session.get("expires_at") < datetime.now(pytz.timezone('Asia/Kolkata')) if session.get("expires_at") else "unknown"
-            })
-        
+        username = current_session.get("username")
+        now = datetime.now(timezone.utc)
+        sessions = await admin_sessions_collection.find({
+            "username": username,
+            "expires_at": {"$gt": now},
+        }).sort("created_at", -1).to_list(50)
+
         return {
-            "total_sessions": len(result),
-            "sessions": result,
-            "current_time": datetime.now(pytz.timezone('Asia/Kolkata')).isoformat()
+            "success": True,
+            "sessions": [
+                {
+                    "session_id": session.get("session_id", str(session.get("_id", ""))),
+                    "username": session.get("username"),
+                    "role": session.get("role", "admin"),
+                    "auth_type": session.get("auth_type", "password"),
+                    "created_at": session.get("created_at"),
+                    "expires_at": session.get("expires_at"),
+                    "terms_version": session.get("terms_version"),
+                    "terms_accepted_at": session.get("terms_accepted_at"),
+                    "is_current": session.get("session_id") == current_session.get("session_id"),
+                }
+                for session in sessions
+            ],
         }
     except Exception as e:
-        logging.error(f"Debug error: {e}")
-        return {"error": str(e)}
+        logging.error("Unable to fetch active admin sessions: %s", e)
+        raise HTTPException(status_code=500, detail="Unable to fetch active sessions")
+
+
+@api_router.delete("/admin/sessions/{session_id}")
+async def revoke_admin_session(session_id: str, current_session: dict = Depends(verify_admin_token)):
+    if session_id == current_session.get("session_id"):
+        raise HTTPException(status_code=400, detail="Use logout to end the current session")
+
+    try:
+        result = await admin_sessions_collection.delete_one({
+            "session_id": session_id,
+            "username": current_session.get("username"),
+        })
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Session not found")
+        return {"success": True, "message": "Session revoked"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error("Unable to revoke admin session: %s", e)
+        raise HTTPException(status_code=500, detail="Unable to revoke session")
+
+
+@api_router.post("/admin/logout")
+async def admin_logout(current_session: dict = Depends(verify_admin_token)):
+    try:
+        await admin_sessions_collection.delete_one({"session_id": current_session.get("session_id")})
+        return {"success": True, "message": "Session ended"}
+    except Exception as e:
+        logging.error("Unable to end admin session: %s", e)
+        raise HTTPException(status_code=500, detail="Unable to end session")
 
 @api_router.get("/admin/users")
 async def get_all_admins(_: bool = Depends(verify_admin_token)):
@@ -1608,7 +1575,7 @@ async def update_admin(username: str, updates: AdminUpdate, _: bool = Depends(ve
         }
         
         if updates.password:
-            update_data["password_hash"] = hashlib.sha256(updates.password.encode()).hexdigest()
+            update_data["password_hash"] = hash_admin_password(updates.password)
         
         if updates.phone_number:
             update_data["phone_number"] = updates.phone_number
@@ -1617,6 +1584,8 @@ async def update_admin(username: str, updates: AdminUpdate, _: bool = Depends(ve
             {"username": username},
             {"$set": update_data}
         )
+        if updates.password and admin_sessions_collection is not None:
+            await admin_sessions_collection.delete_many({"username": username})
         
         logging.info(f"Admin updated: {username}")
         
@@ -1647,6 +1616,8 @@ async def delete_admin(username: str, _: bool = Depends(verify_admin_token)):
             {"username": username},
             {"$set": {"is_active": False, "updated_at": get_ist_now()}}
         )
+        if admin_sessions_collection is not None:
+            await admin_sessions_collection.delete_many({"username": username})
         
         logging.info(f"Admin deactivated: {username}")
         return {"success": True, "message": f"Admin {username} deactivated"}
@@ -1656,116 +1627,70 @@ async def delete_admin(username: str, _: bool = Depends(verify_admin_token)):
         logging.error(f"Error deleting admin: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.post("/admin/verify-email")
-async def verify_admin_email(request: dict):
-    """Verify if an email is in the authorized admin whitelist."""
+async def authenticate_google_admin(google_token: str, consent_version: Optional[str] = None):
     try:
-        email = request.get("email", "").strip().lower()
-        
-        if not email:
-            raise HTTPException(status_code=400, detail="Email is required")
-        
-        # Get authorized emails from environment
-        authorized_emails_str = os.environ.get('AUTHORIZED_ADMIN_EMAILS', '')
-        if not authorized_emails_str:
-            raise HTTPException(status_code=503, detail="Admin email whitelist not configured")
-        
-        # Parse authorized emails (comma-separated)
-        authorized_emails = [e.strip().lower() for e in authorized_emails_str.split(',')]
-        
-        # Check if email is authorized
-        if email in authorized_emails:
-            # Generate admin token for this email
-            token = hashlib.sha256(f"admin:{email}".encode()).hexdigest()
-            return {
-                "success": True,
-                "email": email,
-                "access_token": token,
-                "message": f"Successfully logged in as {email}"
-            }
-        else:
-            raise HTTPException(status_code=403, detail="Email not authorized. Access denied.")
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        logging.error(f"Email verification error: {e}")
-        raise HTTPException(status_code=500, detail="Email verification failed")
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token
+    except ImportError as error:
+        logging.error("Google OAuth verification dependency unavailable: %s", type(error).__name__)
+        raise HTTPException(status_code=503, detail="Google sign-in is temporarily unavailable")
 
-@api_router.post("/admin/google-login")
-async def google_login(request: dict):
-    """Verify Google OAuth token and check if email is authorized."""
+    google_client_id = os.environ.get("GOOGLE_CLIENT_ID")
+    if not google_client_id:
+        raise HTTPException(status_code=503, detail="Google OAuth is not configured")
+
     try:
-        google_token = request.get("token", "").strip()
-        
-        if not google_token:
-            raise HTTPException(status_code=400, detail="Google token is required")
-        
-        # Verify Google token using google-auth library
-        try:
-            from google.auth.transport import requests
-            from google.oauth2 import id_token
-            
-            # Get Google Client ID from environment
-            google_client_id = os.environ.get('GOOGLE_CLIENT_ID')
-            if not google_client_id:
-                raise HTTPException(status_code=503, detail="Google OAuth not configured")
-            
-            # Verify the token
-            idinfo = id_token.verify_oauth2_token(google_token, requests.Request(), google_client_id)
-            
-            # Extract email from token
-            email = idinfo.get('email', '').strip().lower()
-            if not email:
-                raise HTTPException(status_code=400, detail="No email in Google token")
-            
-            # Verify email is authorized
-            authorized_emails_str = os.environ.get('AUTHORIZED_ADMIN_EMAILS', '')
-            if not authorized_emails_str:
-                raise HTTPException(status_code=503, detail="Admin email whitelist not configured")
-            
-            authorized_emails = [e.strip().lower() for e in authorized_emails_str.split(',')]
-            
-            if email not in authorized_emails:
-                raise HTTPException(status_code=403, detail=f"Email {email} is not authorized. Access denied.")
-            
-            # Generate admin token for this email
-            token = hashlib.sha256(f"admin:{email}".encode()).hexdigest()
-            
-            # Store the token in admin_sessions for verification
-            try:
-                if admin_sessions_collection is not None:
-                    now = datetime.now(pytz.timezone('Asia/Kolkata'))
-                    expires = now + timedelta(days=30)
-                    insert_result = await admin_sessions_collection.insert_one({
-                        "token": token,
-                        "username": email,  # Use email as username for Google OAuth
-                        "created_at": now.isoformat(),
-                        "expires_at": expires.isoformat(),
-                        "auth_type": "google_oauth"
-                    })
-                    logging.info(f"[GOOGLE LOGIN] ✓ Token stored in admin_sessions. Inserted ID: {insert_result.inserted_id}")
-            except Exception as e:
-                logging.warning(f"[GOOGLE LOGIN] Failed to store token in admin_sessions: {e}")
-            
-            return {
-                "success": True,
-                "email": email,
-                "name": idinfo.get('name', ''),
-                "picture": idinfo.get('picture', ''),
-                "access_token": token,
-                "message": f"Successfully logged in with Google as {email}"
-            }
-            
-        except ValueError as e:
-            logging.error(f"Invalid Google token: {e}")
-            raise HTTPException(status_code=401, detail="Invalid Google token")
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        logging.error(f"Google login error: {e}")
-        raise HTTPException(status_code=500, detail=f"Google login failed: {str(e)}")
+        idinfo = id_token.verify_oauth2_token(
+            google_token,
+            google_requests.Request(),
+            google_client_id,
+        )
+    except ValueError as error:
+        logging.warning("Rejected invalid Google admin token: %s", type(error).__name__)
+        raise HTTPException(status_code=401, detail="Invalid Google sign-in")
+
+    email = idinfo.get("email", "").strip().lower()
+    if not email or not idinfo.get("email_verified"):
+        raise HTTPException(status_code=401, detail="A verified Google email is required")
+
+    authorized_emails = {
+        address.strip().lower()
+        for address in os.environ.get("AUTHORIZED_ADMIN_EMAILS", "").split(",")
+        if address.strip()
+    }
+    if not authorized_emails:
+        raise HTTPException(status_code=503, detail="Admin email whitelist is not configured")
+    if email not in authorized_emails:
+        raise HTTPException(status_code=403, detail="This Google account is not authorized")
+
+    access_token = await create_admin_session(
+        email,
+        role="admin",
+        auth_type="google_oauth",
+        consent_version=consent_version,
+    )
+    return {
+        "success": True,
+        "email": email,
+        "name": idinfo.get("name", ""),
+        "picture": idinfo.get("picture", ""),
+        "access_token": access_token,
+    }
+
+
+@api_router.post("/admin/google-login", dependencies=[Depends(rate_limit_admin_auth)])
+async def google_login(request: GoogleAdminLogin):
+    return await authenticate_google_admin(request.token)
+
+
+@api_router.post("/maintenance/admin/google-login", dependencies=[Depends(rate_limit_admin_auth)])
+async def maintenance_google_login(request: MaintenanceGoogleAdminLogin):
+    if not request.accepted_conditions:
+        raise HTTPException(status_code=400, detail="Accept the maintenance access conditions before signing in")
+    return await authenticate_google_admin(
+        request.token,
+        consent_version="maintenance-console-v1",
+    )
 
 # ==================== GMAIL USER AUTHENTICATION ====================
 @api_router.post("/auth/gmail/login", response_model=GoogleLoginResponse)
@@ -3496,10 +3421,25 @@ async def update_contact_info(contact: ContactUpdate, _: bool = Depends(verify_a
 
 class MaintenanceUpdate(BaseModel):
     """Request model for updating maintenance status"""
-    status: str  # paid, unpaid, or due
-    next_billing_date: Optional[str] = None
-    admin_note: str = ""
-    charges: Optional[float] = None  # Amount to be charged
+    status: str
+    next_billing_date: Optional[str] = Field(default=None, max_length=10)
+    admin_note: str = Field(default="", max_length=1000)
+    charges: Optional[float] = Field(default=None, ge=0, le=100000000, allow_inf_nan=False)
+
+    @validator("status")
+    def validate_status(cls, value):
+        if value not in {"paid", "unpaid", "due"}:
+            raise ValueError("Status must be paid, unpaid, or due")
+        return value
+
+    @validator("next_billing_date")
+    def validate_next_billing_date(cls, value):
+        if value is not None:
+            try:
+                datetime.strptime(value, "%Y-%m-%d")
+            except ValueError as exc:
+                raise ValueError("Next billing date must use YYYY-MM-DD format") from exc
+        return value
     
 class MaintenanceStatusResponse(BaseModel):
     """Response model for maintenance status"""
@@ -3533,44 +3473,132 @@ class Payment(BaseModel):
     updated_at: str = Field(default_factory=get_ist_now)
     updated_by: Optional[str] = None
 
+
+def _validate_payment_note(value):
+    if value is not None and not value.strip():
+        raise ValueError("Payment note is required")
+    return value.strip() if value is not None else value
+
+
+def _validate_payment_status(value):
+    if value is not None and value not in {"pending", "completed", "failed"}:
+        raise ValueError("Invalid payment status")
+    return value
+
+
+def _validate_payment_priority(value):
+    if value is not None and value not in {"low", "normal", "high", "urgent"}:
+        raise ValueError("Invalid payment priority")
+    return value
+
+
+def _validate_payment_date(value):
+    if value == "":
+        return value
+    if value is not None:
+        try:
+            datetime.strptime(value, "%Y-%m-%d")
+        except ValueError as exc:
+            raise ValueError("Payment date must use YYYY-MM-DD format") from exc
+    return value
+
+
+def _validate_payment_image_url(value):
+    if value is None or value == "":
+        return value
+    if value.startswith("https://"):
+        return value
+    supported_types = ("image/png", "image/jpeg", "image/webp")
+    prefix, separator, encoded_image = value.partition(",")
+    if not separator or not any(prefix == f"data:{image_type};base64" for image_type in supported_types):
+        raise ValueError("Image must be an HTTPS URL or a PNG, JPEG, or WebP data URL")
+    try:
+        image_bytes = base64.b64decode(encoded_image, validate=True)
+    except ValueError as exc:
+        raise ValueError("Image data is invalid") from exc
+    if not image_bytes or len(image_bytes) > 5_000_000:
+        raise ValueError("Image data must be no larger than 5 MB")
+    return value
+
+
 class PaymentCreate(BaseModel):
     """Request model for creating a payment announcement"""
-    amount: float
-    note: str
-    description: Optional[str] = ""
-    payment_method: Optional[str] = "UPI"
-    payment_date: Optional[str] = None
-    reference_number: Optional[str] = None
-    category: Optional[str] = "General"
+    amount: float = Field(..., gt=0, le=100000000, allow_inf_nan=False)
+    note: str = Field(..., min_length=1, max_length=200)
+    description: Optional[str] = Field(default="", max_length=2000)
+    payment_method: Optional[str] = Field(default="UPI", max_length=50)
+    payment_date: Optional[str] = Field(default=None, max_length=10)
+    reference_number: Optional[str] = Field(default=None, max_length=100)
+    category: Optional[str] = Field(default="General", max_length=50)
     status: Optional[str] = "pending"
     priority: Optional[str] = "normal"
-    image_url: Optional[str] = None  # QR code or payment image URL
+    image_url: Optional[str] = Field(default=None, max_length=7000000)
+
+    @validator("note")
+    def validate_note(cls, value):
+        return _validate_payment_note(value)
+
+    @validator("status")
+    def validate_status(cls, value):
+        return _validate_payment_status(value)
+
+    @validator("priority")
+    def validate_priority(cls, value):
+        return _validate_payment_priority(value)
+
+    @validator("payment_date")
+    def validate_payment_date(cls, value):
+        return _validate_payment_date(value)
+
+    @validator("image_url")
+    def validate_image_url(cls, value):
+        return _validate_payment_image_url(value)
 
 class PaymentUpdate(BaseModel):
     """Request model for updating a payment"""
-    amount: Optional[float] = None
-    note: Optional[str] = None
-    description: Optional[str] = None
-    payment_method: Optional[str] = None
-    payment_date: Optional[str] = None
-    reference_number: Optional[str] = None
-    category: Optional[str] = None
+    amount: Optional[float] = Field(default=None, gt=0, le=100000000, allow_inf_nan=False)
+    note: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    payment_method: Optional[str] = Field(default=None, max_length=50)
+    payment_date: Optional[str] = Field(default=None, max_length=10)
+    reference_number: Optional[str] = Field(default=None, max_length=100)
+    category: Optional[str] = Field(default=None, max_length=50)
     status: Optional[str] = None
     priority: Optional[str] = None
-    image_url: Optional[str] = None
+    image_url: Optional[str] = Field(default=None, max_length=7000000)
     is_read: Optional[bool] = None
+
+    @validator("note")
+    def validate_note(cls, value):
+        return _validate_payment_note(value)
+
+    @validator("status")
+    def validate_status(cls, value):
+        return _validate_payment_status(value)
+
+    @validator("priority")
+    def validate_priority(cls, value):
+        return _validate_payment_priority(value)
+
+    @validator("payment_date")
+    def validate_payment_date(cls, value):
+        return _validate_payment_date(value)
+
+    @validator("image_url")
+    def validate_image_url(cls, value):
+        return _validate_payment_image_url(value)
 
 # Update maintenance status (admin only) - Maintenance Admin Endpoint
 @api_router.post("/maintenance/admin/update-status")
-async def admin_update_maintenance_status(update: MaintenanceUpdate, _: bool = Depends(verify_admin_token)):
+async def admin_update_maintenance_status(
+    update: MaintenanceUpdate,
+    current_session: dict = Depends(verify_admin_token),
+):
     """
     Update the website maintenance status for the main site.
     Admin only. Used by maintenance admin panel to control the popup shown on homepage.
     """
     try:
-        if update.status not in ["paid", "unpaid", "due"]:
-            raise HTTPException(status_code=400, detail="Status must be 'paid', 'unpaid', or 'due'")
-        
         now = get_ist_now()
         
         # Prepare status message
@@ -3588,14 +3616,14 @@ async def admin_update_maintenance_status(update: MaintenanceUpdate, _: bool = D
             "next_billing_date": update.next_billing_date,
             "charges": update.charges,
             "updated_at": now,
-            "updated_by": "sarthaknk07"
+            "updated_by": current_session.get("username", "admin")
         }
         
         # Add to history
         history_entry = {
             "status": update.status,
             "timestamp": now,
-            "changed_by": "sarthaknk07",
+            "changed_by": current_session.get("username", "admin"),
             "note": update.admin_note,
             "charges": update.charges
         }
@@ -3604,7 +3632,7 @@ async def admin_update_maintenance_status(update: MaintenanceUpdate, _: bool = D
             {"_id": "biomuseum-main"},
             {
                 "$set": update_data,
-                "$push": {"history": history_entry}
+                "$push": {"history": {"$each": [history_entry], "$slice": -100}}
             },
             upsert=True
         )
@@ -3623,8 +3651,8 @@ async def admin_update_maintenance_status(update: MaintenanceUpdate, _: bool = D
     except HTTPException:
         raise
     except Exception as e:
-        logging.error(f"Error updating maintenance status: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logging.error("Error updating maintenance status: %s", e)
+        raise HTTPException(status_code=500, detail="Unable to update maintenance status")
 
 # Get current maintenance status (admin only)
 @api_router.get("/maintenance/admin/status")
@@ -3662,13 +3690,8 @@ async def admin_get_maintenance_status(_: bool = Depends(verify_admin_token)):
             "closable": closable
         }
     except Exception as e:
-        logging.error(f"Error getting maintenance status: {e}")
-        return {
-            "success": False,
-            "status": "paid",
-            "message": "Error fetching status",
-            "error": str(e)
-        }
+        logging.error("Error getting maintenance status: %s", e)
+        raise HTTPException(status_code=500, detail="Unable to fetch maintenance status")
 
 # Get maintenance history (admin only)
 @api_router.get("/maintenance/admin/history")
@@ -3696,8 +3719,8 @@ async def admin_get_maintenance_history(_: bool = Depends(verify_admin_token)):
             "total_changes": len(history)
         }
     except Exception as e:
-        logging.error(f"Error getting maintenance history: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logging.error("Error getting maintenance history: %s", e)
+        raise HTTPException(status_code=500, detail="Unable to fetch maintenance history")
 
 # Get maintenance status for the public (used by homepage popup)
 @api_router.get("/maintenance/status")
@@ -3715,14 +3738,12 @@ async def get_maintenance_status_public():
                 "success": True,
                 "status": "paid",
                 "message": "",
-                "admin_note": "",
                 "show_popup": False,
                 "closable": True
             }
         
         status = maintenance_doc.get("status", "paid")
         message = maintenance_doc.get("message", "")
-        admin_note = maintenance_doc.get("admin_note", "")
         charges = maintenance_doc.get("charges")
         
         # Determine display rules
@@ -3733,22 +3754,14 @@ async def get_maintenance_status_public():
             "success": True,
             "status": status,
             "message": message,
-            "admin_note": admin_note,
             "charges": charges,
             "next_billing_date": maintenance_doc.get("next_billing_date"),
             "show_popup": show_popup,
             "closable": closable
         }
     except Exception as e:
-        logging.error(f"Error fetching maintenance status: {e}")
-        return {
-            "success": True,
-            "status": "paid",
-            "message": "",
-            "admin_note": "",
-            "show_popup": False,
-            "closable": True
-        }
+        logging.error("Error fetching maintenance status: %s", e)
+        raise HTTPException(status_code=503, detail="Maintenance status temporarily unavailable")
 
 # Get maintenance status for a client (public endpoint)
 @api_router.get("/maintenance/status/{client_id}")
@@ -3827,7 +3840,7 @@ async def create_client(client: ClientStatus, _: bool = Depends(verify_admin_tok
 
 # Create a new payment announcement (admin only)
 @api_router.post("/admin/payments")
-async def create_payment(payment: PaymentCreate, _: bool = Depends(verify_admin_token)):
+async def create_payment(payment: PaymentCreate, current_session: dict = Depends(verify_admin_token)):
     """
     Create a new payment announcement. Admin only.
     This creates a notification that appears in the admin panel.
@@ -3860,7 +3873,7 @@ async def create_payment(payment: PaymentCreate, _: bool = Depends(verify_admin_
             "priority": payment.priority or "normal",
             "image_url": payment.image_url,
             "created_at": now,
-            "created_by": "superadmin",
+            "created_by": current_session.get("username", "admin"),
             "updated_at": now,
             "updated_by": None
         }
@@ -3880,7 +3893,7 @@ async def create_payment(payment: PaymentCreate, _: bool = Depends(verify_admin_
         raise
     except Exception as e:
         logging.error(f"Error creating payment: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Unable to create payment announcement")
 
 # Get all payments (admin only)
 @api_router.get("/admin/payments")
@@ -3910,7 +3923,7 @@ async def get_all_payments(_: bool = Depends(verify_admin_token)):
         }
     except Exception as e:
         logging.error(f"Error fetching payments: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Unable to fetch payment announcements")
 
 # Get unread payments count (for badge notification)
 @api_router.get("/admin/payments/unread/count")
@@ -3931,11 +3944,15 @@ async def get_unread_payments_count(_: bool = Depends(verify_admin_token)):
         }
     except Exception as e:
         logging.error(f"Error fetching unread payments count: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Unable to fetch unread payment count")
 
 # Update a payment (admin only)
 @api_router.put("/admin/payments/{payment_id}")
-async def update_payment(payment_id: str, payment: PaymentUpdate, _: bool = Depends(verify_admin_token)):
+async def update_payment(
+    payment_id: str,
+    payment: PaymentUpdate,
+    current_session: dict = Depends(verify_admin_token),
+):
     """
     Update a payment announcement. Admin only.
     """
@@ -3974,7 +3991,7 @@ async def update_payment(payment_id: str, payment: PaymentUpdate, _: bool = Depe
             update_data["image_url"] = payment.image_url
         
         update_data["updated_at"] = get_ist_now()
-        update_data["updated_by"] = "superadmin"
+        update_data["updated_by"] = current_session.get("username", "admin")
         
         result = await payments_collection.update_one(
             {"_id": payment_id},
@@ -3996,7 +4013,7 @@ async def update_payment(payment_id: str, payment: PaymentUpdate, _: bool = Depe
         raise
     except Exception as e:
         logging.error(f"Error updating payment: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Unable to update payment announcement")
 
 # Delete a payment (admin only)
 @api_router.delete("/admin/payments/{payment_id}")
@@ -4029,7 +4046,7 @@ async def delete_payment(payment_id: str, _: bool = Depends(verify_admin_token))
         raise
     except Exception as e:
         logging.error(f"Error deleting payment: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Unable to delete payment announcement")
 
 # Mark payment as read (admin only)
 @api_router.put("/admin/payments/{payment_id}/mark-read")

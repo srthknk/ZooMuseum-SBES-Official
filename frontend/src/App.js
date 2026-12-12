@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { HelmetProvider } from 'react-helmet-async';
 import axios from "axios";
 import { QrReader } from 'react-qr-reader';
@@ -266,34 +266,6 @@ const Homepage = () => {
       navigate('/admin');
     } catch (error) {
       showToast('Invalid credentials', 'error', 3000);
-    } finally {
-      setLoginLoading(false);
-    }
-  };
-
-  const handleEmailLogin = async () => {
-    const email = prompt('Enter your authorized email:');
-    if (!email) return;
-
-    setLoginLoading(true);
-    try {
-      const response = await axios.post(`${API}/admin/verify-email`, { email });
-      if (response.data.success) {
-        login(response.data.access_token);
-        setShowAdminLogin(false);
-        showToast(`Welcome ${response.data.email}!`, 'success', 2500);
-        setTimeout(() => navigate('/admin'), 500);
-      }
-    } catch (error) {
-      let errorMsg = 'Email verification failed';
-      if (error.response?.data?.detail) {
-        errorMsg = typeof error.response.data.detail === 'string' 
-          ? error.response.data.detail 
-          : 'Email verification failed';
-      } else if (error.message) {
-        errorMsg = error.message;
-      }
-      showToast(`${errorMsg}`, 'error', 3000);
     } finally {
       setLoginLoading(false);
     }
@@ -719,7 +691,7 @@ const Homepage = () => {
                       }}
                       theme={isDark ? 'dark' : 'light'}
                       size="large"
-                      width="100%"
+                      width="320"
                       text="signin_with"
                     />
                   </div>
@@ -727,6 +699,17 @@ const Homepage = () => {
                 <p className={`text-center text-xs mt-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                   Only Authorized E-mails can Access Admin Panel
                 </p>
+                <a
+                  href="https://zoomuseumsb.vercel.app/maintenance"
+                  className={`mt-4 flex w-full items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-semibold transition-colors ${
+                    isDark
+                      ? 'border-green-700 text-green-400 hover:bg-gray-700'
+                      : 'border-green-600 text-green-700 hover:bg-green-50'
+                  }`}
+                >
+                  <i className="fa-solid fa-screwdriver-wrench"></i>
+                  Login to Maintenance Panel (Developer Only)
+                </a>
               </div>
             </form>
           </div>
@@ -5549,6 +5532,11 @@ const MaintenanceAdminPanelWrapper = () => {
   return <MaintenanceAdminPanel isDark={isDark} />;
 };
 
+const ChatbotRouteWrapper = () => {
+  const location = useLocation();
+  return location.pathname === '/maintenance' ? null : <BioMuseumAIChatbot />;
+};
+
 function App() {
   const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
 
@@ -5603,7 +5591,7 @@ function App() {
                       <Route path="/blog/:blogId" element={<BlogDetailWrapper />} />
                       <Route path="/privacypolicy" element={<PrivacyPolicyWrapper />} />
                     </Routes>
-                    <BioMuseumAIChatbot />
+                    <ChatbotRouteWrapper />
                   </BrowserRouter>
                 </div>
               </HelmetProvider>
