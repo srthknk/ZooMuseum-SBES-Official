@@ -894,7 +894,7 @@ const Homepage = () => {
             <div className="flex flex-wrap items-center justify-center gap-2 md:justify-end">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-gray-200">
                 <i className="fa-solid fa-code-branch text-green-400" aria-hidden="true"></i>
-                Version 2.2.1
+                Version 2.2.5
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-gray-200">
                 <i className="fa-regular fa-calendar text-green-400" aria-hidden="true"></i>
@@ -5786,7 +5786,8 @@ const MaintenancePopupWrapper = () => {
 
 const ChatbotRouteWrapper = () => {
   const location = useLocation();
-  return location.pathname === '/maintenance' ? null : <BioMuseumAIChatbot />;
+  const { isDark } = React.useContext(ThemeContext);
+  return location.pathname === '/maintenance' ? null : <BioMuseumAIChatbot isDark={isDark} />;
 };
 
 function App() {

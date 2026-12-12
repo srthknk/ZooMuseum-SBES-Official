@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { askBiologyQuestion } from '../services/aiChatService';
 import { getTimestampIST, getCurrentDateIST } from '../utils/dateFormatter';
 
-const BioMuseumAIChatbot = () => {
+const BioMuseumAIChatbot = ({ isDark }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
@@ -13,7 +13,8 @@ const BioMuseumAIChatbot = () => {
 
   // Scroll to bottom when new messages arrive
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    messagesEndRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }, [messages]);
 
   // Initialize with welcome message
@@ -23,9 +24,9 @@ const BioMuseumAIChatbot = () => {
         {
           id: getTimestampIST(),
           type: 'bot',
-          text: 'Hey! I\'m Zoological Museum Intelligence !',
+          text: 'Hello! I\'m your BioMuseum guide.',
           timestamp: getCurrentDateIST(),
-          subtext: '“Sher se lekar sponge tak... sabka scene explain kar dunga. Bas pucho.”'
+          subtext: 'Curious about a species, habitat, or life-science topic? Ask away.'
         }
       ]);
     }
@@ -55,7 +56,7 @@ const BioMuseumAIChatbot = () => {
       
       if (result.success) {
         // Show cache indicator if using cached response
-        const cacheIndicator = result.cached ? ' <i className="fa-solid fa-box"></i> (cached)' : '';
+        const cacheIndicator = result.cached ? ' (cached answer)' : '';
         
         const botMessage = {
           id: getTimestampIST() + 1,
@@ -85,7 +86,7 @@ const BioMuseumAIChatbot = () => {
       const errorMsg = {
         id: getTimestampIST() + 1,
         type: 'bot',
-        text: '<i className="fa-solid fa-exclamation-triangle"></i> Something went wrong. Please try again in a moment!',
+        text: 'Something went wrong. Please try again in a moment.',
         timestamp: getCurrentDateIST(),
         isError: true
       };
@@ -108,36 +109,31 @@ const BioMuseumAIChatbot = () => {
       {
         id: getTimestampIST(),
         type: 'bot',
-        text: 'Hey! I\'m Zoological Museum Intelligence. How can I help you?',
+        text: 'Hello! I\'m your BioMuseum guide. How can I help?',
         timestamp: getCurrentDateIST(),
-        subtext: '“Sher se lekar sponge tak... sabka scene explain kar dunga. Bas pucho.”'
+        subtext: 'Curious about a species, habitat, or life-science topic? Ask away.'
       }
     ]);
     setConversationHistory([]);
   };
 
   return (
-    <>
+    <div className={`museum-chatbot ${isDark ? 'museum-chatbot-dark' : ''}`}>
       {/* Chatbot Bubble Button */}
       <button
         onClick={toggleChat}
-        className={`fixed bottom-6 right-6 z-40 w-14 h-14 sm:w-16 sm:h-16 rounded-full shadow-2xl transition-all duration-500 transform hover:scale-110 ${
-          isOpen 
-            ? 'bg-gradient-to-br from-red-500 to-pink-600 opacity-100 scale-100' 
-            : 'bg-gradient-to-br from-green-500 to-emerald-600 opacity-100 scale-100'
-        } flex items-center justify-center cursor-pointer hover:shadow-2xl overflow-hidden`}
-        style={{
-          animation: isOpen ? 'none' : 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
-        }}
+        className={`chatbot-fab fixed bottom-6 right-6 z-40 ${isOpen ? 'chatbot-fab-open' : ''}`}
         title="Ask AI"
+        aria-label={isOpen ? 'Close BioMuseum assistant' : 'Open BioMuseum assistant'}
+        aria-expanded={isOpen}
       >
         {isOpen ? (
-          <i className="fa-solid fa-times text-2xl sm:text-3xl text-white"></i>
+          <i className="fa-solid fa-times" aria-hidden="true"></i>
         ) : (
-          <img 
+          <img
             src="https://res.cloudinary.com/doctorwebsite/image/upload/v1781178576/3b74220b-b26a-4ebe-9f37-7fae5546e877_l6dgoc.png" 
             alt="Zoological Museum Intelligence" 
-            className="w-full h-full object-cover rounded-full"
+            className="chatbot-fab-avatar"
           />
         )}
       </button>
@@ -146,56 +142,61 @@ const BioMuseumAIChatbot = () => {
       {isOpen && (
         <div
           ref={chatBoxRef}
-          className="fixed inset-0 sm:inset-auto bottom-0 sm:bottom-6 right-0 sm:right-6 w-full sm:w-[450px] max-h-[100dvh] sm:max-h-[750px] bg-white sm:rounded-2xl rounded-t-2xl shadow-2xl flex flex-col overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-4 duration-300"
-          style={{ fontFamily: 'Poppins, sans-serif' }}
+          className="chatbot-window fixed inset-0 sm:inset-auto bottom-0 sm:bottom-24 right-0 sm:right-6 z-50 flex flex-col overflow-hidden"
+          role="dialog"
+          aria-label="BioMuseum biology assistant"
+          aria-modal="false"
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white p-3 sm:p-5 flex justify-between items-center flex-shrink-0">
-            <div className="flex items-center gap-3">
+          <div className="chatbot-header flex justify-between items-center flex-shrink-0">
+            <div className="chatbot-brand flex items-center gap-3">
               <img 
                 src="https://res.cloudinary.com/doctorwebsite/image/upload/v1781178576/3b74220b-b26a-4ebe-9f37-7fae5546e877_l6dgoc.png" 
-                alt="Zoological Museum Intelligence" 
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-white"
+                alt=""
+                aria-hidden="true"
+                className="chatbot-brand-avatar"
               />
               <div>
-                <h3 className="font-bold text-lg sm:text-2xl">Zoological Museum Intelligence</h3>
-                <p className="text-xs sm:text-sm text-green-100 mt-0.5">Ask Me Anything About The World of Biology</p>
+                <h3 className="font-bold">BioMuseum Guide</h3>
+                <p className="chatbot-subtitle"><span className="chatbot-online-dot"></span>Ask about species & life science</p>
               </div>
             </div>
             <button
               onClick={toggleChat}
-              className="text-2xl sm:text-3xl hover:scale-125 transition-transform ml-2 flex-shrink-0"
+              className="chatbot-close-button ml-2 flex-shrink-0"
               title="Close"
+              aria-label="Close chat"
             >
-              <i className="fa-solid fa-times"></i>
+              <i className="fa-solid fa-times" aria-hidden="true"></i>
             </button>
           </div>
 
           {/* Messages Area */}
-          <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3 sm:space-y-4 bg-gradient-to-b from-gray-50 to-white">
-            {messages.map((message, index) => (
+          <div className="chatbot-messages flex-1 overflow-y-auto p-3 sm:p-5 space-y-3 sm:space-y-4">
+            {messages.map((message) => (
               <div
                 key={message.id}
-                className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}
+                className={`chatbot-message-row flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85vw] sm:max-w-sm px-3 sm:px-4 py-2 sm:py-3 rounded-2xl shadow-sm transition-all text-xs sm:text-base ${
+                  className={`chatbot-message max-w-[85vw] sm:max-w-sm px-3 sm:px-4 py-2 sm:py-3 ${
                     message.type === 'user'
-                      ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-br-none'
+                      ? 'chatbot-message-user'
                       : message.isError
-                      ? 'bg-red-100 text-red-800 rounded-bl-none border border-red-300'
-                      : 'bg-gray-100 text-gray-800 rounded-bl-none'
+                      ? 'chatbot-message-error'
+                      : 'chatbot-message-bot'
                   }`}
                 >
-                  <p className="text-xs sm:text-sm leading-relaxed break-words">{message.text}</p>
+                  {message.type !== 'user' && <span className="chatbot-message-avatar"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>}
+                  <p className="chatbot-message-text text-xs sm:text-sm leading-relaxed break-words">{message.text}</p>
                   
                   {/* Organisms related to answer */}
                   {message.organisms && message.organisms.length > 0 && (
-                    <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-gray-300">
-                      <p className="text-xs sm:text-sm font-semibold text-gray-600 mb-1 sm:mb-2"><i className="fa-solid fa-microscope mr-1"></i>Related organisms:</p>
+                    <div className="chatbot-related mt-2 sm:mt-3 pt-2 sm:pt-3">
+                      <p className="text-xs sm:text-sm font-semibold mb-1 sm:mb-2"><i className="fa-solid fa-microscope mr-1" aria-hidden="true"></i>Related organisms:</p>
                       <div className="flex flex-wrap gap-1 sm:gap-2">
                         {message.organisms.map((org, idx) => (
-                          <span key={idx} className="inline-block text-xs sm:text-sm bg-gray-200 text-gray-700 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
+                          <span key={idx} className="chatbot-organism-tag inline-block text-xs sm:text-sm px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
                             {org}
                           </span>
                         ))}
@@ -205,13 +206,13 @@ const BioMuseumAIChatbot = () => {
                   
                   {/* Suggestions */}
                   {message.suggestions && message.suggestions.length > 0 && (
-                    <div className="mt-3 sm:mt-4 pt-2 sm:pt-3 border-t border-gray-300 space-y-1 sm:space-y-2">
-                      <p className="text-xs sm:text-sm font-semibold text-gray-600"><i className="fa-solid fa-lightbulb mr-1"></i>Ask me about:</p>
+                    <div className="chatbot-suggestions mt-3 sm:mt-4 pt-2 sm:pt-3 space-y-1 sm:space-y-2">
+                      <p className="text-xs sm:text-sm font-semibold"><i className="fa-solid fa-lightbulb mr-1" aria-hidden="true"></i>Keep exploring:</p>
                       {message.suggestions.map((sugg, idx) => (
                         <button
                           key={idx}
                           onClick={() => handleSuggestion(sugg)}
-                          className="block w-full text-left text-xs sm:text-sm bg-green-50 hover:bg-green-100 text-green-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded transition-colors font-medium"
+                          className="chatbot-suggestion block w-full text-left text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2 rounded font-medium"
                         >
                           • {sugg}
                         </button>
@@ -221,20 +222,19 @@ const BioMuseumAIChatbot = () => {
                   
                   {/* Subtext for welcome message */}
                   {message.subtext && (
-                    <p className="text-xs sm:text-sm mt-2 sm:mt-3 opacity-90 leading-relaxed">{message.subtext}</p>
+                    <p className="chatbot-subtext text-xs sm:text-sm mt-2 sm:mt-3 leading-relaxed">{message.subtext}</p>
                   )}
                 </div>
               </div>
             ))}
             
             {loading && (
-              <div className="flex justify-start animate-in fade-in">
-                <div className="bg-gray-100 text-gray-800 px-4 sm:px-5 py-3 sm:py-4 rounded-2xl rounded-bl-none shadow-sm">
+              <div className="chatbot-message-row flex justify-start">
+                <div className="chatbot-typing px-4 sm:px-5 py-3 sm:py-4">
                   <div className="flex gap-2 items-center">
-                    <span className="inline-block w-2 h-2 sm:w-3 sm:h-3 bg-gray-400 rounded-full animate-bounce"></span>
-                    <span className="inline-block w-2 h-2 sm:w-3 sm:h-3 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></span>
-                    <span className="inline-block w-2 h-2 sm:w-3 sm:h-3 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></span>
+                    <span></span><span></span><span></span>
                   </div>
+                  <small>Thinking through it…</small>
                 </div>
               </div>
             )}
@@ -243,29 +243,31 @@ const BioMuseumAIChatbot = () => {
           </div>
 
           {/* Input Area */}
-          <div className="border-t border-gray-200 p-3 sm:p-4 bg-white flex-shrink-0">
-            <form onSubmit={handleSendMessage} className="flex gap-2 sm:gap-3">
+          <div className="chatbot-composer flex-shrink-0">
+            <form onSubmit={handleSendMessage} className="chatbot-form flex gap-2 sm:gap-3">
               <input
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Ask about Biology..."
+                placeholder="Ask about an organism..."
                 disabled={loading}
-                className="flex-1 px-3 sm:px-4 py-2 sm:py-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 text-sm sm:text-base font-medium bg-white text-black placeholder-gray-500"
+                className="chatbot-input flex-1 px-3 sm:px-4 py-2 sm:py-3"
+                aria-label="Ask the BioMuseum guide a question"
               />
               <button
                 type="submit"
                 disabled={loading || !inputValue.trim()}
-                className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-3 sm:px-6 py-2 sm:py-3 rounded-full font-bold text-base sm:text-lg hover:shadow-lg disabled:opacity-50 transition-all duration-200 hover:scale-105 flex-shrink-0"
+                className="chatbot-send-button px-3 sm:px-5 py-2 sm:py-3 flex-shrink-0"
+                aria-label={loading ? 'Sending question' : 'Send question'}
               >
-                {loading ? <i className="fa-solid fa-hourglass-end"></i> : <i className="fa-solid fa-arrow-right"></i>}
+                {loading ? <i className="fa-solid fa-hourglass-end" aria-hidden="true"></i> : <i className="fa-solid fa-arrow-up" aria-hidden="true"></i>}
               </button>
             </form>
             
             {conversationHistory.length > 0 && (
               <button
                 onClick={clearChat}
-                className="text-xs sm:text-sm text-gray-500 hover:text-gray-700 mt-2 sm:mt-3 w-full py-1 sm:py-2 font-medium"
+                className="chatbot-clear-button text-xs sm:text-sm mt-2 sm:mt-3 w-full py-1 sm:py-2 font-medium"
               >
                  Clear conversation
               </button>
@@ -274,37 +276,7 @@ const BioMuseumAIChatbot = () => {
         </div>
       )}
 
-      {/* Add animation keyframes */}
-      <style>{`
-        @keyframes pulse {
-          0%, 100% {
-            opacity: 1;
-            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
-          }
-          50% {
-            opacity: 0.9;
-          }
-          75% {
-            box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);
-          }
-        }
-        
-        @keyframes slideInFromBottom {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        
-        .animate-in {
-          animation: slideInFromBottom 0.3s ease-out;
-        }
-      `}</style>
-    </>
+    </div>
   );
 };
 

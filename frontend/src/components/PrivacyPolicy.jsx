@@ -33,7 +33,7 @@ const PrivacyPolicy = ({ isDark }) => {
   }, [BACKEND_URL]);
 
   return (
-    <div className={`flex flex-col min-h-screen ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
+    <div className={`privacy-page flex flex-col min-h-screen ${isDark ? 'privacy-page-dark' : ''}`}>
       <Helmet>
         <title>Privacy Policy - {siteSettings?.website_name || 'BioMuseum'}</title>
         <meta name="description" content={`Privacy Policy for ${siteSettings?.website_name || 'BioMuseum'}. Learn how we protect your data and privacy.`} />
@@ -46,38 +46,38 @@ const PrivacyPolicy = ({ isDark }) => {
       </Helmet>
 
       {/* Header */}
-      <header className={`${isDark ? 'bg-gray-800' : 'bg-gray-700'} shadow-lg sticky top-0 z-50`}>
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+      <header className="privacy-header sticky top-0 z-50">
+        <div className="privacy-header-inner max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4">
           <div className="flex justify-between items-center">
-            <h1 className="text-lg sm:text-2xl font-bold text-yellow-400">
-              <i className="fa-solid fa-shield mr-2"></i>
-              {siteSettings?.website_name || 'BioMuseum'}
-            </h1>
+            <div className="privacy-brand">
+              <span className="privacy-brand-mark"><i className="fa-solid fa-shield-heart" aria-hidden="true"></i></span>
+              <div>
+                <h1>{siteSettings?.website_name || 'BioMuseum'}</h1>
+                <p>Privacy & trust</p>
+              </div>
+            </div>
             <button
               onClick={() => navigate('/')}
-              className={`${
-                isDark
-                  ? 'bg-gray-700 hover:bg-gray-600 text-gray-200'
-                  : 'bg-gray-600 hover:bg-gray-500 text-gray-200'
-              } px-3 sm:px-4 py-2 rounded font-semibold text-xs sm:text-sm transition-all duration-200`}
+              className="privacy-back-button"
             >
-              ← Back
+              <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+              <span>Back to museum</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className={`flex-1 py-8 sm:py-12 md:py-16 px-4 sm:px-6`}>
-        <div className="max-w-4xl mx-auto">
+      <main className="privacy-main flex-1 py-8 sm:py-12 md:py-16 px-4 sm:px-6">
+        <div className="privacy-content max-w-4xl mx-auto">
           {/* Privacy Policy Title */}
-          <section className="mb-8 sm:mb-12">
-            <h2 className={`text-3xl sm:text-4xl font-bold mb-4 ${
-              isDark ? 'text-white' : 'text-gray-900'
-            }`}>
+          <section className="privacy-intro mb-8 sm:mb-12">
+            <p className="privacy-eyebrow"><i className="fa-solid fa-leaf" aria-hidden="true"></i> YOUR DATA, YOUR TRUST</p>
+            <h2 className="privacy-title">
               Privacy Policy
             </h2>
-            <p className={`text-sm sm:text-base ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <p className="privacy-updated">
+              <i className="fa-regular fa-calendar" aria-hidden="true"></i>
               Last Updated: February 19, 2026
             </p>
           </section>
@@ -646,9 +646,9 @@ const PrivacyPolicy = ({ isDark }) => {
       </main>
 
       {/* Footer */}
-      <footer className={`${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-100 border-gray-200'} border-t mt-12 py-6 sm:py-8`}>
+      <footer className="privacy-footer border-t mt-12 py-6 sm:py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
-          <p className={`text-xs sm:text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <p className="text-xs sm:text-sm">
             © 2026 {siteSettings?.website_name || 'BioMuseum'}. All rights reserved.
           </p>
         </div>
