@@ -300,21 +300,33 @@ const Homepage = () => {
 
   if (loading) {
     return (
-      <div className={`min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gradient-to-br from-green-50 to-blue-50'} flex items-center justify-center loading-container`}>
-        <div className="text-center">
-          <div className="mb-6">
-            <h2 className={`text-3xl sm:text-4xl font-bold font-poppins ${isDark ? 'text-white' : 'text-gray-800'}`}>Loading</h2>
-            <div className="flex justify-center mt-4">
-              <div className="flex space-x-2">
-                <div className={`w-2 h-2 rounded-full animate-bounce ${isDark ? 'bg-purple-400' : 'bg-purple-600'}`} style={{animationDelay: '0s'}}></div>
-                <div className={`w-2 h-2 rounded-full animate-bounce ${isDark ? 'bg-purple-400' : 'bg-purple-600'}`} style={{animationDelay: '0.2s'}}></div>
-                <div className={`w-2 h-2 rounded-full animate-bounce ${isDark ? 'bg-purple-400' : 'bg-purple-600'}`} style={{animationDelay: '0.4s'}}></div>
-              </div>
-            </div>
+      <div className={`zoo-loading-screen ${isDark ? 'zoo-loading-dark' : 'zoo-loading-light'}`} role="status" aria-live="polite">
+        <div className="zoo-loading-card">
+          <div className="zoo-loading-brand">
+            <span className="zoo-loading-brand-icon"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+            <span>
+              <strong>ZooMuseum</strong>
+              <small>INTERACTIVE BIOLOGY MUSEUM</small>
+            </span>
           </div>
-          <div className="mb-4">
-            <p className={`text-base sm:text-lg font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Discovering the wonders of life...</p>
+
+          <div className="zoo-loading-scene" aria-hidden="true">
+            <span className="zoo-loading-cloud zoo-loading-cloud-one">☁️</span>
+            <span className="zoo-loading-cloud zoo-loading-cloud-two">☁️</span>
+            <span className="zoo-loading-animal zoo-loading-elephant"><span>🐘</span></span>
+            <span className="zoo-loading-animal zoo-loading-cat"><span>🐈</span></span>
+            <span className="zoo-loading-animal zoo-loading-lion"><span>🦁</span></span>
           </div>
+
+          <p className="zoo-loading-eyebrow">WELCOME, EXPLORER</p>
+          <h1 className="zoo-loading-title">Wildlife is on its way!</h1>
+          <p className="zoo-loading-message">Our curious creatures are racing to get the museum ready for you.</p>
+
+          <div className="zoo-loading-progress" aria-hidden="true">
+            <span></span>
+          </div>
+          <p className="zoo-loading-caption">Gathering the wonders of life...</p>
+          <span className="sr-only">Loading the museum collection. Please wait.</span>
         </div>
       </div>
     );
@@ -630,89 +642,114 @@ const Homepage = () => {
 
       {/* Admin Login Modal */}
       {showAdminLogin && (
-        <div className={`fixed inset-0 ${isDark ? 'bg-black bg-opacity-70' : 'bg-black bg-opacity-50'} flex items-center justify-center z-50 p-4 sm:p-0`}>
-          <div className={`${isDark ? 'bg-gray-800 border-green-600' : 'bg-white'} rounded-xl shadow-2xl p-6 sm:p-8 max-w-md w-full mx-auto border-t-4`}>
-            <div className="text-center mb-6 sm:mb-8">
-              <div className="text-4xl mb-2"><i className="fa-solid fa-key"></i></div>
-              <h2 className={`text-2xl sm:text-3xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>Admin Login</h2>
+        <div
+          className={`admin-login-overlay ${isDark ? 'admin-login-overlay-dark' : ''}`}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowAdminLogin(false);
+          }}
+        >
+          <section
+            className={`admin-login-modal ${isDark ? 'admin-login-modal-dark' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-login-title"
+          >
+            <div className="admin-login-accent"></div>
+            <button
+              type="button"
+              className="admin-login-close"
+              onClick={() => setShowAdminLogin(false)}
+              aria-label="Close admin login"
+            >
+              <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+
+            <header className="admin-login-header">
+              <span className="admin-login-icon"><i className="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+              <div>
+                <p className="admin-login-eyebrow">SECURE STAFF ACCESS</p>
+                <h2 id="admin-login-title">Welcome back</h2>
+                <p>Sign in to manage your museum collection.</p>
+              </div>
+            </header>
+
+            <div className="admin-login-notice">
+              <i className="fa-solid fa-lock" aria-hidden="true"></i>
+              <span>Authorized administrators only</span>
             </div>
-            <form onSubmit={handleAdminLogin}>
-              <div className="mb-4 sm:mb-5">
-                <label className={`block text-sm font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                  <i className="fa-solid fa-user mr-2 text-green-600"></i>Username or Phone Number
-                </label>
-                <input
-                  type="text"
-                  name="credential"
-                  className={`w-full px-4 py-2.5 border-2 rounded-lg focus:outline-none transition-all text-sm sm:text-base ${isDark ? 'bg-gray-700 border-gray-600 text-white focus:border-green-500 focus:ring-2 focus:ring-green-900' : 'border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200'}`}
-                  placeholder="Enter username or phone number"
-                  required
-                />
-                <p className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                  <i className="fa-solid fa-info-circle mr-1"></i>Use username or phone number registered with admin account
-                </p>
+
+            <form onSubmit={handleAdminLogin} className="admin-login-form">
+              <div className="admin-login-field-group">
+                <label htmlFor="admin-login-credential">Username or phone number</label>
+                <div className="admin-login-input-wrap">
+                  <i className="fa-solid fa-user" aria-hidden="true"></i>
+                  <input
+                    id="admin-login-credential"
+                    type="text"
+                    name="credential"
+                    autoComplete="username"
+                    placeholder="Enter your username or phone"
+                    required
+                  />
+                </div>
               </div>
-              <div className="mb-6 sm:mb-8">
-                <label className={`block text-sm font-bold mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                  <i className="fa-solid fa-lock mr-2 text-green-600"></i>Password
-                </label>
-                <input
-                  type="password"
-                  name="password"
-                  className={`w-full px-4 py-2.5 border-2 rounded-lg focus:outline-none transition-all text-sm sm:text-base ${isDark ? 'bg-gray-700 border-gray-600 text-white focus:border-green-500 focus:ring-2 focus:ring-green-900' : 'border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200'}`}
-                  placeholder="Enter password"
-                  required
-                />
+              <div className="admin-login-field-group">
+                <label htmlFor="admin-login-password">Password</label>
+                <div className="admin-login-input-wrap">
+                  <i className="fa-solid fa-key" aria-hidden="true"></i>
+                  <input
+                    id="admin-login-password"
+                    type="password"
+                    name="password"
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    required
+                  />
+                </div>
               </div>
-              <div className="flex gap-3 sm:gap-4">
+
+              <div className="admin-login-actions">
                 <button
                   type="button"
+                  className="admin-login-cancel"
                   onClick={() => setShowAdminLogin(false)}
-                  className={`flex-1 ${isDark ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-500 hover:bg-gray-600'} text-white py-2.5 rounded-lg font-semibold transition-all duration-200 text-sm sm:text-base`}
                 >
-                  <i className="fa-solid fa-xmark mr-1"></i>Cancel
+                  Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={loginLoading}
-                  className="flex-1 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white py-2.5 rounded-lg font-semibold transition-all duration-200 text-sm sm:text-base shadow-md hover:shadow-lg disabled:opacity-50"
-                >
-                  {loginLoading ? 'Logging in...' : <><i className="fa-solid fa-arrow-right-to-bracket mr-1"></i>Login</>}
+                <button type="submit" className="admin-login-submit" disabled={loginLoading}>
+                  {loginLoading ? (
+                    <><i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Signing in...</>
+                  ) : (
+                    <><i className="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i> Sign in</>
+                  )}
                 </button>
               </div>
-              <div className="mt-4 pt-4 border-t border-gray-300 dark:border-gray-600">
-                <div className="flex items-center justify-center">
-                  <div className="w-full google-signin-button">
-                    <GoogleLogin 
-                      onSuccess={handleGoogleLogin} 
-                      onError={(error) => {
-                        console.error('Google login error:', error);
-                        alert(`Google login failed: ${error?.error || 'Unknown error'}`);
-                      }}
-                      theme={isDark ? 'dark' : 'light'}
-                      size="large"
-                      width="320"
-                      text="signin_with"
-                    />
-                  </div>
-                </div>
-                <p className={`text-center text-xs mt-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Only Authorized E-mails can Access Admin Panel
-                </p>
-                <a
-                  href="https://zoomuseumsb.vercel.app/maintenance"
-                  className={`mt-4 flex w-full items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-semibold transition-colors ${
-                    isDark
-                      ? 'border-green-700 text-green-400 hover:bg-gray-700'
-                      : 'border-green-600 text-green-700 hover:bg-green-50'
-                  }`}
-                >
-                  <i className="fa-solid fa-screwdriver-wrench"></i>
-                  Login to Maintenance Panel (Developer Only)
-                </a>
+
+              <div className="admin-login-divider"><span>OR CONTINUE WITH</span></div>
+              <div className="admin-login-google">
+                <GoogleLogin
+                  onSuccess={handleGoogleLogin}
+                  onError={(error) => {
+                    console.error('Google login error:', error);
+                    alert(`Google login failed: ${error?.error || 'Unknown error'}`);
+                  }}
+                  theme={isDark ? 'filled_black' : 'outline'}
+                  size="large"
+                  width="320"
+                  text="signin_with"
+                />
               </div>
+              <p className="admin-login-hint">Only authorized email accounts can access the admin panel.</p>
+              <a href="https://zoomuseumsb.vercel.app/maintenance" className="maintenance-login-link">
+                <span className="maintenance-login-icon"><i className="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i></span>
+                <span>
+                  <strong>Maintenance portal</strong>
+                  <small>Developer access</small>
+                </span>
+                <i className="fa-solid fa-arrow-up-right-from-square maintenance-login-arrow" aria-hidden="true"></i>
+              </a>
             </form>
-          </div>
+          </section>
         </div>
       )}
 
@@ -1067,10 +1104,25 @@ const OrganismDetail = () => {
 
   if (loading) {
     return (
-      <div className={`min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gradient-to-br from-green-50 to-blue-50'} flex items-center justify-center`}>
-        <div className="text-center px-4">
-          <div className="text-6xl mb-6 animate-bounce"><i className="fa-solid fa-spinner"></i></div>
-          <p className="text-lg font-semibold text-gray-800">Wait a Second....</p>
+      <div className={`zoo-loading-screen ${isDark ? 'zoo-loading-dark' : 'zoo-loading-light'}`} role="status" aria-live="polite">
+        <div className="zoo-loading-card">
+          <div className="zoo-loading-brand">
+            <span className="zoo-loading-brand-icon"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+            <span><strong>{siteSettings?.website_name || 'ZooMuseum'}</strong><small>SPECIMEN FIELD GUIDE</small></span>
+          </div>
+          <div className="zoo-loading-scene" aria-hidden="true">
+            <span className="zoo-loading-cloud zoo-loading-cloud-one">☁️</span>
+            <span className="zoo-loading-cloud zoo-loading-cloud-two">☁️</span>
+            <span className="zoo-loading-animal zoo-loading-elephant"><span>🐘</span></span>
+            <span className="zoo-loading-animal zoo-loading-cat"><span>🐈</span></span>
+            <span className="zoo-loading-animal zoo-loading-lion"><span>🦁</span></span>
+          </div>
+          <p className="zoo-loading-eyebrow">YOUR DISCOVERY AWAITS</p>
+          <h1 className="zoo-loading-title">Opening the field guide</h1>
+          <p className="zoo-loading-message">Preparing the story of this remarkable organism.</p>
+          <div className="zoo-loading-progress" aria-hidden="true"><span></span></div>
+          <p className="zoo-loading-caption">One moment, explorer...</p>
+          <span className="sr-only">Loading organism details. Please wait.</span>
         </div>
       </div>
     );
@@ -1078,14 +1130,18 @@ const OrganismDetail = () => {
 
   if (!organism) {
     return (
-      <div className={`min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gradient-to-br from-green-50 to-blue-50'} flex items-center justify-center`}>
-        <div className="text-center px-4">
-          <h2 className={`text-2xl font-bold mb-4 ${isDark ? 'text-white' : 'text-gray-800'}`}>Sorry ! We can't Found Anything For You</h2>
+      <div className={`organism-missing-page ${isDark ? 'organism-missing-page-dark' : ''}`}>
+        <div className="organism-missing-card">
+          <span className="organism-missing-icon"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+          <p className="organism-missing-eyebrow">FIELD GUIDE ENTRY</p>
+          <h2>We couldn’t find this organism</h2>
+          <p className="organism-missing-copy">It may have moved or the link may be incorrect. Explore the collection to find another specimen.</p>
           <button
             onClick={() => navigate('/')}
-            className={`${isDark ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'} text-white px-6 py-2 rounded-lg transition-all`}
+            className="organism-missing-action"
           >
-             Back Home
+            <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            Back to the museum
           </button>
         </div>
       </div>
@@ -1095,7 +1151,7 @@ const OrganismDetail = () => {
   const displayOrganism = translatedOrganism || organism;
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gradient-to-br from-green-50 to-blue-50'}`}>
+    <div className={`organism-detail-page ${isDark ? 'organism-detail-page-dark' : ''} ${highContrast ? 'organism-high-contrast' : ''}`}>
       {/* SVG Color Blindness Filters */}
       <svg style={{ display: 'none' }}>
         <defs>
@@ -1117,27 +1173,30 @@ const OrganismDetail = () => {
       </svg>
       {/* Navbar */}
       <header 
-        className={`shadow-lg sticky top-0 z-50`}
+        className="organism-detail-navbar sticky top-0 z-50"
         style={{
           backgroundColor: siteSettings?.primary_color || '#3b4556',
           fontFamily: siteSettings?.font_family || 'Poppins, system-ui, sans-serif'
         }}
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
+        <div className="organism-detail-nav-inner max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex justify-between items-center">
             <h1 
-              className="text-lg sm:text-2xl font-bold text-white"
+              className="organism-detail-brand text-lg sm:text-2xl font-bold text-white"
               style={{
                 color: siteSettings?.secondary_color || '#fbbf24',
                 fontFamily: siteSettings?.font_family || 'Poppins, system-ui, sans-serif'
               }}
             >
+              <span className="organism-detail-brand-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
               {siteSettings?.website_name || 'ZooMuseum'}
             </h1>
             <div className="flex gap-2 sm:gap-3 items-center">
               <button
                 onClick={toggleTheme}
-                className={`px-3 sm:px-4 py-2 rounded font-semibold text-xs sm:text-sm transition-all duration-200 flex items-center gap-1 sm:gap-2`}
+                className="organism-detail-nav-action"
+                aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+                title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
                 style={{
                   backgroundColor: isDark ? '#374151' : '#4b5563',
                   color: siteSettings?.secondary_color || '#fbbf24'
@@ -1147,7 +1206,9 @@ const OrganismDetail = () => {
               </button>
               <button
                 onClick={() => navigate('/')}
-                className={`px-3 sm:px-4 py-2 rounded font-semibold text-xs sm:text-sm transition-all`}
+                className="organism-detail-nav-action"
+                aria-label="Go to homepage"
+                title="Go to homepage"
                 style={{
                   backgroundColor: isDark ? '#374151' : '#4b5563',
                   color: '#e5e7eb'
@@ -1160,12 +1221,13 @@ const OrganismDetail = () => {
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-4">
+      <main className="organism-detail-wrap max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-5">
         <button
           onClick={() => navigate('/')}
-          className={`mb-2 sm:mb-4 ${isDark ? 'bg-gray-700 hover:bg-gray-600 text-green-400' : 'bg-gray-600 hover:bg-gray-700 text-white'} px-4 py-2 rounded-lg transition-all text-sm sm:text-base`}
+          className={`organism-detail-back mb-3 sm:mb-4 ${isDark ? 'organism-detail-back-dark' : ''}`}
         >
-          ← Back to Home
+          <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Back to collection
         </button>
 
         {translating && (
@@ -1175,16 +1237,16 @@ const OrganismDetail = () => {
           </div>
         )}
 
-        <div className={`${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white'} rounded-xl shadow-lg overflow-hidden border`}>
+        <div className={`organism-detail-shell ${isDark ? 'organism-detail-shell-dark bg-gray-800 border-gray-700' : 'bg-white'}`}>
           {/* Header with Translate Button (LEFT) and Accessibility Button (RIGHT) */}
-          <div className={`${isDark ? 'bg-gradient-to-br from-green-800 to-green-900' : 'bg-gradient-to-br from-green-600 to-blue-600'} text-white p-3 sm:p-5 md:p-6 ${getContrastClasses().header}`}>
-            <div className="flex justify-between items-center gap-2 sm:gap-3 md:gap-4">
+          <div className={`organism-detail-hero ${highContrast ? 'organism-detail-hero-contrast' : ''} ${isDark ? 'bg-gradient-to-br from-green-800 to-green-900' : 'bg-gradient-to-br from-green-600 to-blue-600'} text-white p-3 sm:p-5 md:p-6 ${getContrastClasses().header}`}>
+            <div className="organism-detail-toolbar flex justify-between items-center gap-2 sm:gap-3 md:gap-4">
               {/* LEFT: Translate Button */}
               <div className="relative flex-shrink-0">
                 <button
                   onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
                   disabled={translating}
-                  className={`px-3 sm:px-4 md:px-5 py-2 sm:py-2.5 md:py-2.5 rounded-lg font-semibold text-xs sm:text-sm transition-all duration-200 flex items-center gap-2 whitespace-nowrap ${
+                  className={`organism-detail-control px-3 sm:px-4 md:px-5 py-2 sm:py-2.5 md:py-2.5 rounded-lg font-semibold text-xs sm:text-sm transition-all duration-200 flex items-center gap-2 whitespace-nowrap ${
                     translating ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white hover:bg-opacity-10'
                   } bg-white bg-opacity-20 backdrop-blur-sm hover:backdrop-blur-md`}
                   title="Click to translate content"
@@ -1232,8 +1294,8 @@ const OrganismDetail = () => {
               </div>
 
               {/* CENTER: Organism Info */}
-              <div className="flex-1 text-center min-w-0 px-1">
-                <h1 className="text-xl sm:text-2xl md:text-4xl font-bold mb-1 sm:mb-2 leading-tight break-words">{capitalizeOrganismName(displayOrganism.name)}</h1>
+              <div className="organism-detail-title-wrap flex-1 text-center min-w-0 px-1">
+                <h1 className="organism-detail-title text-xl sm:text-2xl md:text-4xl font-bold mb-1 sm:mb-2 leading-tight break-words">{capitalizeOrganismName(displayOrganism.name)}</h1>
                 <p className="text-sm sm:text-base md:text-xl italic opacity-90 break-words">{displayOrganism.scientific_name}</p>
                 {selectedLanguage !== 'en' && (
                   <p className="text-xs sm:text-sm mt-1 sm:mt-2 opacity-75">
@@ -1249,7 +1311,7 @@ const OrganismDetail = () => {
                 <button
                   id="accessibility-btn"
                   onClick={() => setShowAccessibilityMenu(!showAccessibilityMenu)}
-                  className={`px-3 sm:px-4 md:px-5 py-2 sm:py-2.5 md:py-2.5 rounded-lg font-semibold text-xs sm:text-sm transition-all duration-200 flex items-center gap-2 whitespace-nowrap hover:bg-white hover:bg-opacity-10 bg-white bg-opacity-20 backdrop-blur-sm hover:backdrop-blur-md`}
+                  className={`organism-detail-control px-3 sm:px-4 md:px-5 py-2 sm:py-2.5 md:py-2.5 rounded-lg font-semibold text-xs sm:text-sm transition-all duration-200 flex items-center gap-2 whitespace-nowrap hover:bg-white hover:bg-opacity-10 bg-white bg-opacity-20 backdrop-blur-sm hover:backdrop-blur-md`}
                   title="Click for accessibility options"
                 >
                   <i className="fa-solid fa-universal-access text-base sm:text-lg"></i>
@@ -1382,11 +1444,11 @@ const OrganismDetail = () => {
           </div>
 
           {/* Export & Sharing Section */}
-          <div className={`export-sharing-section mx-auto max-w-7xl px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-5 ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
+          <div className={`organism-share-toolbar export-sharing-section mx-auto max-w-7xl px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-5 ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
             <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4 justify-center sm:justify-start">
               <button
                 onClick={downloadPDF}
-                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
+                className={`organism-share-button w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
                 title="Download as PDF"
               >
                 <i className={`fa-solid fa-file-pdf text-xl sm:text-2xl ${isDark ? 'text-white' : 'text-black'}`}></i>
@@ -1394,7 +1456,7 @@ const OrganismDetail = () => {
 
               <button
                 onClick={shareToWhatsApp}
-                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
+                className={`organism-share-button w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
                 title="Share on WhatsApp"
               >
                 <i className={`fa-brands fa-whatsapp text-xl sm:text-2xl ${isDark ? 'text-white' : 'text-black'}`}></i>
@@ -1402,7 +1464,7 @@ const OrganismDetail = () => {
 
               <button
                 onClick={shareToFacebook}
-                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
+                className={`organism-share-button w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
                 title="Share on Facebook"
               >
                 <i className={`fa-brands fa-facebook text-xl sm:text-2xl ${isDark ? 'text-white' : 'text-black'}`}></i>
@@ -1410,7 +1472,7 @@ const OrganismDetail = () => {
 
               <button
                 onClick={shareToTwitter}
-                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
+                className={`organism-share-button w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
                 title="Share on Twitter"
               >
                 <i className={`fa-brands fa-x-twitter text-xl sm:text-2xl ${isDark ? 'text-white' : 'text-black'}`}></i>
@@ -1418,7 +1480,7 @@ const OrganismDetail = () => {
 
               <button
                 onClick={shareViaEmail}
-                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
+                className={`organism-share-button w-12 h-12 sm:w-14 sm:h-14 rounded-full transition-all flex items-center justify-center ${isDark ? 'bg-black hover:bg-gray-900' : 'bg-white hover:bg-gray-50'} border-2 ${isDark ? 'border-white hover:border-gray-300' : 'border-black hover:border-gray-600'} shadow-md hover:shadow-lg`}
                 title="Share via Email"
               >
                 <i className={`fa-solid fa-envelope text-xl sm:text-2xl ${isDark ? 'text-white' : 'text-black'}`}></i>
@@ -1428,7 +1490,7 @@ const OrganismDetail = () => {
 
           <div 
             id="organism-detail-content"
-            className="grid md:grid-cols-2 gap-4 sm:gap-6 p-4 sm:p-6"
+            className="organism-detail-grid grid md:grid-cols-2 gap-4 sm:gap-6 p-4 sm:p-6"
             style={{
               fontSize: fontSize === 'large' ? '1.125rem' : fontSize === 'xlarge' ? '1.25rem' : '1rem',
               filter: colorBlindMode === 'protanopia' ? 'url(#protanopia-filter)' : colorBlindMode === 'deuteranopia' ? 'url(#deuteranopia-filter)' : 'none',
@@ -1440,9 +1502,9 @@ const OrganismDetail = () => {
             }}
           >
             {/* Left Column - Images and QR */}
-            <div>
+            <div className="organism-detail-column">
               {organism.images && organism.images.length > 0 && (
-                <div className="mb-6" style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
+                <div className="organism-detail-section organism-detail-images mb-6" style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
                   <h3 className={`font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-800'}`} style={{ fontSize: fontSize === 'large' ? '1.25rem' : fontSize === 'xlarge' ? '1.375rem' : '1.125rem', ...(highContrast && { color: isDark ? '#ffffff' : '#000000' }) }}><i className="fa-solid fa-image"></i> Images</h3>
                   <div className="grid gap-4">
                     {organism.images.map((image, index) => (
@@ -1459,7 +1521,7 @@ const OrganismDetail = () => {
               )}
 
               {organism.qr_code_image && (
-                <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : { backgroundColor: isDark ? '#374151' : '#f3f4f6', padding: '1rem' }} className="rounded-lg">
+                <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : { backgroundColor: isDark ? '#374151' : '#f3f4f6', padding: '1rem' }} className="organism-detail-section organism-detail-qr rounded-lg">
                   <h3 className={`font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-800'}`} style={{ fontSize: fontSize === 'large' ? '1.25rem' : fontSize === 'xlarge' ? '1.375rem' : '1.125rem', ...(highContrast && { color: isDark ? '#ffffff' : '#000000' }) }}><i className="fa-solid fa-qrcode"></i> QR Code</h3>
                   <div className="text-center">
                     <img
@@ -1477,10 +1539,10 @@ const OrganismDetail = () => {
             </div>
 
             {/* Right Column - Details */}
-            <div className="space-y-4 sm:space-y-6">
+            <div className="organism-detail-column organism-detail-info-column space-y-4 sm:space-y-6">
               {/* Classification */}
               {displayOrganism.classification && (
-                <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
+                <div className="organism-detail-section" style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
                   <h3 className={`font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-800'}`} style={{ fontSize: fontSize === 'large' ? '1.25rem' : fontSize === 'xlarge' ? '1.375rem' : '1.125rem' }}><i className="fa-solid fa-microscope"></i> Classification</h3>
                   <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff' } : { backgroundColor: isDark ? '#374151' : '#f3f4f6' }} className={`p-4 rounded-lg`}>
                     {Object.entries(displayOrganism.classification).map(([key, value]) => (
@@ -1495,7 +1557,7 @@ const OrganismDetail = () => {
 
               {/* Morphology */}
               {displayOrganism.morphology && (
-                <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
+                <div className="organism-detail-section" style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
                   <h3 className={`font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-800'}`} style={{ fontSize: fontSize === 'large' ? '1.25rem' : fontSize === 'xlarge' ? '1.375rem' : '1.125rem', ...(highContrast && { color: isDark ? '#ffffff' : '#000000' }) }}><i className="fa-solid fa-hands-holding"></i> Morphology</h3>
                   <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff' } : { backgroundColor: isDark ? '#374151' : '#f3f4f6' }} className={`p-4 rounded-lg`}>
                     <p style={{ fontSize: fontSize === 'large' ? '1rem' : fontSize === 'xlarge' ? '1.125rem' : '0.875rem', ...(highContrast && { color: isDark ? '#ffffff' : '#000000' }) }} className={`${isDark && !highContrast ? 'text-gray-200' : ''} whitespace-pre-line`}>{displayOrganism.morphology}</p>
@@ -1505,7 +1567,7 @@ const OrganismDetail = () => {
 
               {/* Physiology */}
               {displayOrganism.physiology && (
-                <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
+                <div className="organism-detail-section" style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
                   <h3 className={`font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-800'}`} style={{ fontSize: fontSize === 'large' ? '1.25rem' : fontSize === 'xlarge' ? '1.375rem' : '1.125rem', ...(highContrast && { color: isDark ? '#ffffff' : '#000000' }) }}><i className="fa-solid fa-bolt"></i> Physiology</h3>
                   <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff' } : { backgroundColor: isDark ? '#374151' : '#f3f4f6' }} className={`p-4 rounded-lg`}>
                     <p style={{ fontSize: fontSize === 'large' ? '1rem' : fontSize === 'xlarge' ? '1.125rem' : '0.875rem', ...(highContrast && { color: isDark ? '#ffffff' : '#000000' }) }} className={`${isDark && !highContrast ? 'text-gray-200' : ''} whitespace-pre-line`}>{displayOrganism.physiology}</p>
@@ -1515,7 +1577,7 @@ const OrganismDetail = () => {
 
               {/* Description */}
               {displayOrganism.description && (
-                <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
+                <div className="organism-detail-section" style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff', border: `2px solid ${isDark ? '#ffffff' : '#000000'}`, padding: '1rem' } : {}}>
                   <h3 className={`font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-800'}`} style={{ fontSize: fontSize === 'large' ? '1.25rem' : fontSize === 'xlarge' ? '1.375rem' : '1.125rem', ...(highContrast && { color: isDark ? '#ffffff' : '#000000' }) }}><i className="fa-solid fa-file-waveform"></i> Description</h3>
                   <div style={highContrast ? { backgroundColor: isDark ? '#000000' : '#ffffff' } : { backgroundColor: isDark ? '#374151' : '#f3f4f6' }} className={`p-4 rounded-lg`}>
                     <p style={{ fontSize: fontSize === 'large' ? '1rem' : fontSize === 'xlarge' ? '1.125rem' : '0.875rem', ...(highContrast && { color: isDark ? '#ffffff' : '#000000' }) }} className={`${isDark && !highContrast ? 'text-gray-200' : ''} whitespace-pre-line`}>{displayOrganism.description}</p>
@@ -1525,7 +1587,7 @@ const OrganismDetail = () => {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
@@ -4389,10 +4451,10 @@ const ManageOrganisms = ({ organisms, token, isDark, onUpdate }) => {
         <div className="relative group">
           <div className={`absolute inset-0 rounded-lg sm:rounded-xl transition-all duration-300 ${isDark ? 'bg-gradient-to-r from-gray-700 to-gray-600' : 'bg-gradient-to-r from-gray-200 to-gray-100'}`}></div>
           <div className={`relative flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3 sm:py-4 rounded-lg sm:rounded-xl transition-all duration-300 border-2 ${isDark ? 'bg-gray-800 border-gray-600 hover:border-gray-500' : 'bg-white border-gray-300 hover:border-gray-400'}`}>
-            <i className={`fa-solid fa-magnifying-glass text-base sm:text-lg ${isDark ? 'text-gray-400' : 'text-gray-500'} flex-shrink-0`}></i>
+            <i className={`organisms-search-icon fa-solid fa-magnifying-glass text-base sm:text-lg ${isDark ? 'text-gray-400' : 'text-gray-500'} flex-shrink-0`}></i>
             <input
               type="text"
-              placeholder="Search organisms..."
+              placeholder="Search by name, species, or kingdom..."
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -5113,40 +5175,59 @@ const OrganismsPage = () => {
 
   if (loading) {
     return (
-      <div className={`flex items-center justify-center min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}>
-        <div className="text-center px-4">
-          <div className="text-6xl mb-6 animate-bounce">
-            <i className="fa-solid fa-spinner fa-spin text-blue-500"></i>
+      <div className={`zoo-loading-screen ${isDark ? 'zoo-loading-dark' : 'zoo-loading-light'}`} role="status" aria-live="polite">
+        <div className="zoo-loading-card">
+          <div className="zoo-loading-brand">
+            <span className="zoo-loading-brand-icon"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+            <span>
+              <strong>{siteSettings?.website_name || 'BioMuseum'}</strong>
+              <small>THE LIVING COLLECTION</small>
+            </span>
           </div>
-          <div className="text-lg sm:text-2xl font-bold text-gray-800">Loading organisms...</div>
+          <div className="zoo-loading-scene" aria-hidden="true">
+            <span className="zoo-loading-cloud zoo-loading-cloud-one">☁️</span>
+            <span className="zoo-loading-cloud zoo-loading-cloud-two">☁️</span>
+            <span className="zoo-loading-animal zoo-loading-elephant"><span>🐘</span></span>
+            <span className="zoo-loading-animal zoo-loading-cat"><span>🐈</span></span>
+            <span className="zoo-loading-animal zoo-loading-lion"><span>🦁</span></span>
+          </div>
+          <p className="zoo-loading-eyebrow">DISCOVER SOMETHING WILD</p>
+          <h1 className="zoo-loading-title">Preparing your expedition</h1>
+          <p className="zoo-loading-message">Our animal ambassadors are racing to bring the collection to you.</p>
+          <div className="zoo-loading-progress" aria-hidden="true"><span></span></div>
+          <p className="zoo-loading-caption">Gathering the wonders of life...</p>
+          <span className="sr-only">Loading organisms. Please wait.</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={`flex flex-col min-h-screen ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
+    <div className={`organisms-page flex flex-col min-h-screen ${isDark ? 'bg-gray-950' : 'bg-slate-50'}`}>
       {/* Navbar */}
       <header 
-        className={`shadow-lg border-b-4 sticky top-0 z-50`}
+        className="organisms-header sticky top-0 z-50 border-b"
         style={{
           background: `linear-gradient(to right, ${siteSettings?.primary_color || '#16a34a'}, ${siteSettings?.secondary_color || '#059669'})`,
           borderBottomColor: siteSettings?.primary_color || '#16a34a'
         }}
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-3 flex justify-between items-center">
-          <h1 
-            className="text-lg sm:text-2xl font-bold text-white"
+        <div className="organisms-header-inner max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4 flex justify-between items-center">
+          <h1
+            className="organisms-brand text-lg sm:text-2xl font-bold text-white"
             style={{
               fontFamily: siteSettings?.font_family || 'Poppins, system-ui, sans-serif'
             }}
           >
-            {siteSettings?.website_name || 'BioMuseum'}
+            <span className="organisms-brand-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+            <span>{siteSettings?.website_name || 'BioMuseum'}</span>
           </h1>
           <div className="flex gap-2 sm:gap-3 items-center">
             <button
               onClick={toggleTheme}
-              className={`px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all`}
+              className="organisms-header-action"
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
               style={{
                 backgroundColor: isDark ? '#374151' : 'rgba(255, 255, 255, 0.2)',
                 color: 'white'
@@ -5156,7 +5237,7 @@ const OrganismsPage = () => {
             </button>
             <button 
               onClick={() => navigate('/')} 
-              className={`px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all flex items-center gap-1 sm:gap-2 shadow-md`}
+              className="organisms-header-action organisms-back-action"
               style={{
                 backgroundColor: isDark ? '#374151' : 'rgba(255, 255, 255, 0.2)',
                 color: 'white'
@@ -5169,30 +5250,26 @@ const OrganismsPage = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl mx-auto w-full py-6 sm:py-8 md:py-10 px-3 sm:px-4 md:px-6">
-        <div className="mb-8 sm:mb-10 md:mb-12 text-center">
-          <h2 className={`text-3xl sm:text-4xl md:text-5xl font-bold mb-2 sm:mb-3 text-transparent bg-clip-text ${
-            isDark 
-              ? 'bg-gradient-to-r from-green-400 via-emerald-400 to-teal-400'
-              : 'bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600'
-          }`}>
-            <i className="fas fa-binoculars mr-2 sm:mr-3"></i>Explore Organisms
-          </h2>
-          <div className={`h-1 w-16 mx-auto rounded-full ${
-            isDark 
-              ? 'bg-gradient-to-r from-green-500 to-teal-500'
-              : 'bg-gradient-to-r from-green-600 to-teal-600'
-          }`}></div>
-          <p className={`mt-3 sm:mt-4 text-sm sm:text-base ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-            Discover the amazing diversity of life on Earth
-          </p>
-        </div>
+      <main className="organisms-main flex-1 max-w-7xl mx-auto w-full py-7 sm:py-9 md:py-12 px-3 sm:px-4 md:px-6">
+        <section className={`organisms-hero mb-7 sm:mb-9 ${isDark ? 'organisms-hero-dark' : ''}`}>
+          <div className="organisms-hero-copy">
+            <span className="organisms-hero-eyebrow">
+              <i className="fa-solid fa-seedling" aria-hidden="true"></i>
+              A living catalogue
+            </span>
+            <h2>Explore Organisms</h2>
+            <p>Meet the remarkable life forms that make our planet extraordinary.</p>
+          </div>
+          <div className="organisms-hero-stat">
+            <span className="organisms-hero-stat-icon"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+            <span><strong>{allOrganisms.length}</strong><small>specimens to explore</small></span>
+          </div>
+        </section>
 
         {/* Premium Search Bar */}
-      <div className="mb-6 sm:mb-8 relative px-0 sm:px-0">
+      <div className={`organisms-search-panel mb-6 sm:mb-8 relative ${isDark ? 'organisms-search-panel-dark' : ''}`}>
         <div className="relative group">
-          <div className={`absolute inset-0 rounded-lg sm:rounded-xl transition-all duration-300 ${isDark ? 'bg-gradient-to-r from-gray-700 to-gray-600' : 'bg-gradient-to-r from-gray-200 to-gray-100'}`}></div>
-          <div className={`relative flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3 sm:py-4 rounded-lg sm:rounded-xl transition-all duration-300 border-2 ${isDark ? 'bg-gray-800 border-gray-600 hover:border-gray-500' : 'bg-white border-gray-300 hover:border-gray-400'}`}>
+          <div className={`organisms-search-control relative flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3 sm:py-4 rounded-lg sm:rounded-xl transition-all duration-300 border ${isDark ? 'bg-gray-800 border-gray-700 hover:border-green-700' : 'bg-white border-gray-200 hover:border-green-300'}`}>
             <i className={`fa-solid fa-magnifying-glass text-base sm:text-lg ${isDark ? 'text-gray-400' : 'text-gray-500'} flex-shrink-0`}></i>
             <input
               type="text"
@@ -5200,7 +5277,7 @@ const OrganismsPage = () => {
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
               onFocus={() => setShowSuggestions(true)}
-              className={`flex-1 bg-transparent outline-none text-xs sm:text-sm transition-colors ${isDark ? 'text-white placeholder-gray-500 caret-gray-400' : 'text-gray-800 placeholder-gray-400 caret-gray-600'}`}
+              className={`organisms-search-input flex-1 bg-transparent outline-none text-xs sm:text-sm transition-colors ${isDark ? 'text-white placeholder-gray-500 caret-gray-400' : 'text-gray-800 placeholder-gray-400 caret-gray-600'}`}
             />
             {searchTerm && (
               <button
@@ -5252,24 +5329,27 @@ const OrganismsPage = () => {
           {showSuggestions && searchTerm.trim() && suggestions.length === 0 && (
             <div className={`absolute top-full left-0 right-0 mt-2 rounded-lg sm:rounded-xl shadow-2xl z-50 border p-3 sm:p-4 text-center ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
               <p className={`text-xs sm:text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                </p>
-              </div>
-            )}
+                No matching organisms found. Try another search.
+              </p>
+            </div>
+          )}
           </div>
         </div>
 
         {/* Filter Button - Compact Dropdown */}
-        <div className="mb-6 sm:mb-8 md:mb-10 relative">
-          <div className="flex items-center gap-2 sm:gap-3 justify-between">
+        <div className="organisms-results-section mb-6 sm:mb-8 md:mb-10 relative">
+          <div className="organisms-results-bar flex items-center gap-2 sm:gap-3 justify-between">
             <div className="flex-1">
-              <h3 className={`text-sm sm:text-base font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                Results: <span className={`${isDark ? 'text-green-400' : 'text-green-600'} font-bold`}>{organisms.length}</span>
+              <h3 className={`text-sm sm:text-base font-semibold ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>
+                <span className="organisms-results-label">Showing</span>
+                <span className={`ml-2 ${isDark ? 'text-green-400' : 'text-green-700'} font-bold`}>{organisms.length}</span>
+                <span className={`ml-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>organisms</span>
               </h3>
             </div>
             <button
               id="filter-organisms-btn"
               onClick={() => setShowFilterDropdown(!showFilterDropdown)}
-              className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg flex items-center gap-2 transition-all duration-300 ${
+              className={`organisms-filter-trigger px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg flex items-center gap-2 transition-all duration-300 ${
                 showFilterDropdown
                   ? isDark
                     ? 'bg-green-600 text-white shadow-lg'
@@ -5386,34 +5466,39 @@ const OrganismsPage = () => {
         </div>
 
         {/* Organisms Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+        <div className="organisms-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
           {paginatedOrganisms.map((organism) => (
             <div
               key={organism.id}
               onClick={() => navigate(`/organism/${organism.id}`)}
-              className={`rounded-xl shadow-md hover:shadow-xl transition-all cursor-pointer transform hover:scale-105 duration-300 overflow-hidden border ${isDark ? 'bg-gray-800 border-gray-700 hover:border-green-500' : 'bg-white border-gray-200 hover:border-green-300'}`}
+              className={`organism-discovery-card group rounded-xl overflow-hidden border cursor-pointer ${isDark ? 'organism-discovery-card-dark bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}
             >
-              <div className={`flex items-center justify-center overflow-hidden h-40 sm:h-48 ${isDark ? 'bg-gray-700' : 'bg-gray-100'}`}>
+              <div className={`organism-discovery-image flex items-center justify-center overflow-hidden h-40 sm:h-48 ${isDark ? 'bg-gray-700' : 'bg-emerald-50'}`}>
                 {organism.images && organism.images[0] ? (
                   <img
                     src={organism.images[0]}
                     alt={organism.name}
-                    className="w-full h-full object-cover hover:brightness-110 transition-all"
+                    className="w-full h-full object-cover transition-all duration-500 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="text-3xl sm:text-4xl"><i className="fas fa-leaf text-green-600"></i></div>
+                  <div className="organism-discovery-placeholder"><i className="fas fa-leaf" aria-hidden="true"></i></div>
                 )}
+                <span className="organism-image-sheen" aria-hidden="true"></span>
               </div>
-              <div className={`p-3 sm:p-4 text-center ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
+              <div className={`organism-discovery-body p-4 sm:p-5 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
                 <h3 className={`text-base sm:text-lg font-bold mb-1 line-clamp-2 ${isDark ? 'text-white' : 'text-gray-800'}`}>{organism.name}</h3>
-                <p className={`text-xs sm:text-sm italic mb-2 sm:mb-3 line-clamp-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{organism.scientific_name}</p>
+                <p className={`text-xs sm:text-sm italic line-clamp-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{organism.scientific_name || 'Scientific name unavailable'}</p>
                 {organism.classification && (
-                  <div className="mt-2 sm:mt-3">
+                  <div className="mt-3">
                     <span className={`inline-block text-xs px-2 sm:px-3 py-1 rounded-full font-medium ${isDark ? 'bg-green-900 text-green-300' : 'bg-green-100 text-green-800'}`}>
                       {organism.classification.kingdom || 'Unknown'}
                     </span>
                   </div>
                 )}
+                <div className={`organism-card-discover mt-4 flex items-center justify-between border-t pt-3 text-xs font-semibold ${isDark ? 'border-gray-700 text-green-300' : 'border-gray-100 text-green-700'}`}>
+                  <span>Explore specimen</span>
+                  <i className="fa-solid fa-arrow-right transition-transform group-hover:translate-x-1" aria-hidden="true"></i>
+                </div>
               </div>
             </div>
           ))}
@@ -5421,7 +5506,7 @@ const OrganismsPage = () => {
 
         {/* Pagination Controls */}
         {organisms.length > 0 && (
-          <div className={`mt-8 sm:mt-10 p-3 sm:p-5 rounded-xl ${isDark ? 'bg-gray-800' : 'bg-gray-50'}`}>
+          <div className={`organisms-pagination mt-8 sm:mt-10 p-3 sm:p-5 rounded-xl ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
             <div className="flex flex-row items-center justify-center sm:justify-between gap-2 sm:gap-4">
               {/* Previous Button */}
               <button
@@ -5430,7 +5515,7 @@ const OrganismsPage = () => {
                 className={`px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-0.5 sm:gap-2 whitespace-nowrap ${
                   currentPage === 1
                     ? `${isDark ? 'bg-gray-700 text-gray-500 cursor-not-allowed' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`
-                    : `${isDark ? 'bg-blue-600 hover:bg-blue-700 text-white hover:shadow-lg' : 'bg-blue-500 hover:bg-blue-600 text-white hover:shadow-lg'}`
+                    : `${isDark ? 'bg-green-600 hover:bg-green-700 text-white hover:shadow-lg' : 'bg-green-600 hover:bg-green-700 text-white hover:shadow-lg'}`
                 }`}
               >
                 <i className="fas fa-chevron-left"></i>
@@ -5485,10 +5570,12 @@ const OrganismsPage = () => {
         )}
 
         {organisms.length === 0 && (
-          <div className={`text-center py-12 sm:py-16 rounded-xl ${isDark ? 'bg-gray-800' : 'bg-gray-50'}`}>
-            <div className="text-4xl mb-4">🔍</div>
-            <p className={`text-base sm:text-lg font-semibold ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>No organisms found</p>
-            <p className={`text-xs sm:text-sm mt-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Try adjusting your search filters.</p>
+          <div className={`organisms-empty-state text-center py-12 sm:py-16 rounded-2xl ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
+            <div className={`organisms-empty-icon ${isDark ? 'text-green-300 bg-green-950' : 'text-green-700 bg-green-50'}`}>
+              <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            </div>
+            <p className={`text-base sm:text-lg font-semibold ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>No organisms found</p>
+            <p className={`text-xs sm:text-sm mt-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Try adjusting your search or filters to discover more.</p>
           </div>
         )}
       </main>
