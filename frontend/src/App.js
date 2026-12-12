@@ -614,7 +614,7 @@ const Homepage = () => {
 
             {/* Footer in Sidebar */}
             <div className="border-t border-gray-600 p-4">
-              <p className="text-gray-400 text-sm text-center">© 2026 {siteSettings?.website_name || 'ZooMuseum'}</p>
+              <p className="text-gray-400 text-sm text-center">© 2025–{new Date().getFullYear()} {siteSettings?.website_name || 'ZooMuseum'}</p>
             </div>
           </div>
         </div>
@@ -715,6 +715,46 @@ const Homepage = () => {
           </div>
         </div>
       )}
+
+      <footer className={`relative mt-auto overflow-hidden border-t-4 text-white ${
+        isDark
+          ? 'border-emerald-600 bg-gradient-to-br from-gray-950 via-gray-900 to-emerald-950'
+          : 'border-green-600 bg-gradient-to-br from-gray-900 via-gray-900 to-gray-950'
+      }`}>
+        <div className="pointer-events-none absolute -right-12 -top-20 h-48 w-48 rounded-full bg-green-500/10 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center justify-center gap-3 md:justify-start">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl border border-green-400/20 bg-green-500/10 text-lg text-green-400">
+                <i className="fa-solid fa-leaf" aria-hidden="true"></i>
+              </span>
+              <div>
+                <p className="text-sm font-bold tracking-wide">{siteSettings?.website_name || 'BioMuseum'}</p>
+                <p className="mt-0.5 text-xs text-gray-400">Interactive Biology Museum</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 md:justify-end">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-gray-200">
+                <i className="fa-solid fa-code-branch text-green-400" aria-hidden="true"></i>
+                Version 2.2.1
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-gray-200">
+                <i className="fa-regular fa-calendar text-green-400" aria-hidden="true"></i>
+                Updated {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-col gap-2 border-t border-white/10 pt-4 text-center text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:text-left">
+            <p>© 2025–{new Date().getFullYear()} {siteSettings?.website_name || 'BioMuseum'}. All rights reserved.</p>
+            <p>
+              Made with <i className="fa-solid fa-heart mx-1 text-red-400" aria-label="love"></i>
+              in Chh. Sambhaji Nagar
+            </p>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
