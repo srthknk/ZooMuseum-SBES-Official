@@ -140,6 +140,7 @@ const AdminProvider = ({ children }) => {
 // Homepage Component
 const Homepage = () => {
   const [organisms, setOrganisms] = useState([]);
+  const [topBlogs, setTopBlogs] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
@@ -150,9 +151,13 @@ const Homepage = () => {
   const { login } = React.useContext(AdminContext);
   const { isDark, toggleTheme } = React.useContext(ThemeContext);
   const { siteSettings } = React.useContext(SiteContext);
+  const featuredOrganisms = organisms
+    .filter((organism) => !organism.name?.toLowerCase().includes('eagle'))
+    .slice(0, 3);
 
   useEffect(() => {
     fetchOrganisms();
+    fetchTopBlogs();
   }, []);
 
   // Apply custom colors and fonts from siteSettings
@@ -229,6 +234,20 @@ const Homepage = () => {
       console.error('Error fetching organisms:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchTopBlogs = async () => {
+    try {
+      const response = await axios.get(`${API}/blogs`);
+      const blogs = Array.isArray(response.data) ? response.data : [];
+      const rankedBlogs = [...blogs].sort((first, second) =>
+        (Number(second.views) || 0) - (Number(first.views) || 0) ||
+        (Number(second.likes) || 0) - (Number(first.likes) || 0)
+      );
+      setTopBlogs(rankedBlogs.slice(0, 3));
+    } catch (error) {
+      console.error('Error fetching featured blogs:', error);
     }
   };
 
@@ -333,48 +352,45 @@ const Homepage = () => {
   }
 
   return (
-    <div className={`flex flex-col min-h-screen ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
+    <div className={`home-page flex flex-col min-h-screen ${isDark ? 'home-page-dark' : ''}`}>
       {/* Navbar */}
       <header 
-        className={`shadow-lg sticky top-0 z-50`}
+        className="home-header sticky top-0 z-50"
         style={{
-          backgroundColor: siteSettings?.primary_color || '#3b4556',
+          '--home-primary': siteSettings?.primary_color || '#174a32',
+          '--home-accent': siteSettings?.secondary_color || '#b7ef8a',
+          backgroundColor: isDark ? '#102019' : (siteSettings?.primary_color || '#174a32'),
           fontFamily: siteSettings?.font_family || 'Poppins, system-ui, sans-serif'
         }}
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
-          <div className="flex justify-between items-center">
-            <div className="text-left">
-              <h1 
-                className="text-lg sm:text-2xl font-bold text-white"
-                style={{
-                  color: siteSettings?.secondary_color || '#fbbf24',
-                  fontFamily: siteSettings?.font_family || 'Poppins, system-ui, sans-serif'
-                }}
-              >
+        <div className="home-header-inner max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
+          <div className="flex justify-between items-center gap-3">
+            <div className="home-brand">
+              <span className="home-brand-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+              <div>
+                <strong>
                 {siteSettings?.website_name || 'ZooMuseum'}
-              </h1>
+                </strong>
+                <small>Life, documented</small>
+              </div>
             </div>
-            <div className="flex gap-2 sm:gap-3 items-center">
+            <div className="home-header-actions flex gap-2 sm:gap-3 items-center">
               <button
                 onClick={toggleTheme}
-                className={`px-3 sm:px-4 py-2 rounded font-semibold text-xs sm:text-sm transition-all duration-200 flex items-center gap-1 sm:gap-2`}
-                style={{
-                  backgroundColor: isDark ? '#374151' : '#4b5563',
-                  color: siteSettings?.secondary_color || '#fbbf24'
-                }}
+                className="home-theme-toggle"
+                aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+                title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
               >
-                <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`}></i>
+                <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true"></i>
+                <span>{isDark ? 'Light' : 'Dark'} theme</span>
               </button>
               <button
                 onClick={() => setShowMenu(!showMenu)}
-                className={`hamburger-btn px-3 sm:px-4 py-2 rounded font-semibold text-xs sm:text-sm transition-all duration-300 ${showMenu ? 'active' : ''}`}
-                style={{
-                  backgroundColor: isDark ? '#374151' : '#4b5563',
-                  color: '#e5e7eb'
-                }}
+                className={`home-menu-toggle hamburger-btn ${showMenu ? 'active' : ''}`}
+                aria-label={showMenu ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={showMenu}
               >
-                <i className="fa-solid fa-bars"></i>
+                <i className={`fa-solid ${showMenu ? 'fa-xmark' : 'fa-bars'}`} aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -382,47 +398,53 @@ const Homepage = () => {
       </header>
 
       {/* Hero Section with Video Background */}
-      <div className="relative w-full h-screen overflow-hidden flex flex-col items-center justify-start -mt-0">
+      <section className="home-hero relative w-full overflow-hidden">
         <video 
           autoPlay 
           muted 
           loop 
-          className="absolute top-0 left-0 w-full h-full object-cover"
+          preload="metadata"
+          className="home-hero-video absolute top-0 left-0 w-full h-full object-cover"
           playsInline
+          aria-hidden="true"
         >
           <source src="https://res.cloudinary.com/dhmgyv2ps/video/upload/v1764422065/Generated_File_November_29_2025_-_6_34PM_gvi1ux.mp4" type="video/mp4" />
           Your browser does not support the video tag.
         </video>
         
-        {/* Dark Overlay */}
-        <div className="absolute inset-0 bg-black bg-opacity-60"></div>
+        <div className="home-hero-overlay absolute inset-0"></div>
+        <div className="home-hero-atmosphere" aria-hidden="true">
+          <span className="home-floating-leaf home-floating-leaf-one"><i className="fa-solid fa-leaf"></i></span>
+          <span className="home-floating-leaf home-floating-leaf-two"><i className="fa-solid fa-leaf"></i></span>
+          <span className="home-floating-butterfly">🦋</span>
+        </div>
         
         {/* Content Container */}
-        <div className="relative z-10 w-full h-full flex flex-col items-center justify-center sm:justify-start px-3 sm:px-6 pt-0 sm:pt-1 md:pt-2.5 -translate-y-12 sm:translate-y-0">
+        <div className="home-hero-content relative z-10 w-full flex flex-col items-center justify-center px-4 sm:px-6">
           {/* Logo Display - Top */}
           {siteSettings?.logo_url && (
-            <div className="flex justify-center mb-2 sm:mb-3 md:mb-4">
+            <div className="home-institution-logo-wrap flex justify-center mb-2 sm:mb-3 md:mb-4">
               <img
                 src={siteSettings.logo_url}
                 alt="Institution Logo"
-                className="h-16 sm:h-24 md:h-32 lg:h-36 object-contain drop-shadow-xl"
+                className="home-institution-logo object-contain drop-shadow-xl"
               />
             </div>
           )}
           
           {/* Initiative Text */}
-          <p className="text-xs sm:text-sm font-semibold mb-1 sm:mb-1.5 tracking-wide text-white drop-shadow-lg">
+          <p className="home-initiative text-xs sm:text-sm font-semibold mb-1 sm:mb-1.5 tracking-wide text-white drop-shadow-lg">
             {siteSettings?.initiative_text || 'AN INITIATIVE BY'}
           </p>
           
           {/* College Name */}
-          <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-0.5 sm:mb-1 text-white text-center drop-shadow-lg">
+          <h2 className="home-college-name text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-0.5 sm:mb-1 text-white text-center drop-shadow-lg">
             {siteSettings?.college_name || 'S.B.E.S. COLLEGE OF SCIENCE'}
           </h2>
           
           {/* Department Name */}
           <p 
-            className="font-semibold mb-2 sm:mb-3 md:mb-4 tracking-wide text-white drop-shadow-lg"
+            className="home-department-name font-semibold mb-2 sm:mb-3 md:mb-4 tracking-wide text-white drop-shadow-lg"
             style={{
               fontSize: `${Math.max(10, Math.min(siteSettings?.department_name_font_size || 12, 20))}px`
             }}
@@ -431,65 +453,43 @@ const Homepage = () => {
           </p>
           
           {/* Divider Line */}
-          <div className="w-full max-w-xs sm:max-w-sm md:max-w-md h-px bg-white mb-2 sm:mb-3 md:mb-4 opacity-80"></div>
+          <div className="home-hero-divider w-full max-w-xs sm:max-w-sm md:max-w-md h-px mb-2 sm:mb-3 md:mb-4"></div>
           
           {/* Title */}
-          <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-white text-center mb-2 sm:mb-3 md:mb-4 leading-tight drop-shadow-lg max-w-4xl px-2">
+          <h1 className="home-hero-title text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-white text-center mb-2 sm:mb-3 md:mb-4 leading-tight drop-shadow-lg max-w-4xl px-2">
             {siteSettings?.website_name || 'ZooMuseum'} - A Journey Through Living Wonders
           </h1>
           
           {/* Description */}
-          <p className="text-xs sm:text-sm md:text-base lg:text-lg text-white text-center mb-3 sm:mb-4 md:mb-5 drop-shadow-md max-w-3xl leading-relaxed px-2">
+          <p className="home-hero-description text-xs sm:text-sm md:text-base lg:text-lg text-white text-center mb-3 sm:mb-4 md:mb-5 drop-shadow-md max-w-3xl leading-relaxed px-2">
             Discover the wonders of life science through our interactive biology museum. Learn about diverse organisms and their fascinating characteristics from {siteSettings?.college_name || 'SBES College of Science'}.
           </p>
 
           {/* Buttons Container */}
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center px-2">
+          <div className="home-hero-actions flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center px-2">
             {/* Explore Button */}
             <button
               onClick={() => navigate('/organisms')}
-              className="w-full sm:w-auto px-5 sm:px-7 md:px-9 py-2 sm:py-2.5 md:py-3 text-xs sm:text-sm md:text-base font-bold rounded-lg transition-all duration-300 ease-out transform hover:scale-105 hover:shadow-2xl active:scale-95"
-              style={{
-                backgroundColor: isDark ? '#000000' : '#ffffff',
-                color: isDark ? '#ffffff' : '#000000',
-                boxShadow: isDark ? '0 4px 20px rgba(0, 0, 0, 0.6)' : '0 4px 20px rgba(0, 0, 0, 0.2)'
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.backgroundColor = isDark ? '#1a1a1a' : '#f0f0f0';
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.backgroundColor = isDark ? '#000000' : '#ffffff';
-              }}
+              className="home-cta-button home-cta-primary w-full sm:w-auto"
             >
-              <i className="fa-solid fa-compass mr-2"></i>Explore
+              <i className="fa-solid fa-compass" aria-hidden="true"></i>Explore the collection
             </button>
 
             {/* Journey Button */}
             <button
               onClick={() => navigate('/about')}
-              className="w-full sm:w-auto px-5 sm:px-7 md:px-9 py-2 sm:py-2.5 md:py-3 text-xs sm:text-sm md:text-base font-bold rounded-lg transition-all duration-300 ease-out transform hover:scale-105 hover:shadow-2xl active:scale-95"
-              style={{
-                backgroundColor: isDark ? '#000000' : '#ffffff',
-                color: isDark ? '#ffffff' : '#000000',
-                boxShadow: isDark ? '0 4px 20px rgba(0, 0, 0, 0.6)' : '0 4px 20px rgba(0, 0, 0, 0.2)'
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.backgroundColor = isDark ? '#1a1a1a' : '#f0f0f0';
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.backgroundColor = isDark ? '#000000' : '#ffffff';
-              }}
+              className="home-cta-button home-cta-secondary w-full sm:w-auto"
             >
-              <i className="fa-solid fa-map-location-dot mr-2"></i>Journey
+              <i className="fa-solid fa-map-location-dot" aria-hidden="true"></i>Our story
             </button>
           </div>
 
           {/* Footer Section */}
-          <div className="mt-6 sm:mt-8 md:mt-10 text-center">
+          <div className="home-hero-credit mt-6 sm:mt-8 md:mt-10 text-center">
             {/* Developer Credit Text */}
             <p className="text-xs sm:text-sm text-white drop-shadow-lg mb-3 px-4 flex items-center justify-center gap-2">
-             " <i className="fa-solid fa-cogs text-white-400"></i>
-              <span>Engineered by <span className="font-bold">Sarthak Kulkarni</span> - Why Buy Software When You Can Build it? "</span>
+              <i className="fa-solid fa-code text-green-200" aria-hidden="true"></i>
+              <span>Designed and engineered by <span className="font-bold">Sarthak Kulkarni</span></span>
             </p>
             
             {/* WhatsApp Connect Link */}
@@ -497,53 +497,173 @@ const Homepage = () => {
               href="https://api.whatsapp.com/send/?phone=9322305058&text&type=phone_number&app_absent=0"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-2.5 bg-green-500 hover:bg-green-600 text-white font-semibold rounded-lg transition-all duration-300 ease-out transform hover:scale-105 hover:shadow-xl active:scale-95 text-xs sm:text-sm drop-shadow-lg"
+              className="home-contact-link inline-flex items-center gap-2"
             >
               <i className="fa-brands fa-whatsapp"></i>
-              Meet the Human Behind the Code !
+              Meet the maker
             </a>
           </div>
         </div>
-      </div>
+        <div className="home-scroll-cue" aria-hidden="true">
+          <span>SCROLL TO DISCOVER</span>
+          <i className="fa-solid fa-chevron-down"></i>
+        </div>
+      </section>
 
+      <section className={`home-discovery-section ${isDark ? 'home-discovery-dark' : ''}`} id="discover">
+        <div className="home-discovery-inner">
+          <div className="home-discovery-heading">
+            <div>
+              <p className="home-section-eyebrow"><i className="fa-solid fa-seedling" aria-hidden="true"></i> EXPLORE THE COLLECTION</p>
+              <h2>Every species has a story.</h2>
+              <p>Meet a few of the extraordinary organisms waiting to be discovered.</p>
+            </div>
+            <button className="home-browse-link" onClick={() => navigate('/organisms')}>
+              Browse all specimens <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          {featuredOrganisms.length > 0 ? (
+            <div className="home-featured-grid">
+              {featuredOrganisms.map((organism, index) => (
+                <button
+                  type="button"
+                  key={organism.id}
+                  className="home-feature-card"
+                  style={{ animationDelay: `${index * 100}ms` }}
+                  onClick={() => navigate(`/organism/${organism.id}`)}
+                >
+                  <div className="home-feature-image">
+                    {organism.images && organism.images[0] ? (
+                      <img src={organism.images[0]} alt={organism.name} loading="lazy" decoding="async" />
+                    ) : (
+                      <span className="home-feature-placeholder"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+                    )}
+                    <span className="home-feature-number">{String(index + 1).padStart(2, '0')}</span>
+                  </div>
+                  <div className="home-feature-copy">
+                    <span className="home-feature-kingdom">{organism.classification?.kingdom || 'SPECIMEN'}</span>
+                    <h3>{capitalizeOrganismName(organism.name)}</h3>
+                    <p>{organism.scientific_name || 'A fascinating life form'}</p>
+                    <span className="home-feature-discover">
+                      Discover specimen <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="home-empty-collection">
+              <i className="fa-solid fa-leaf" aria-hidden="true"></i>
+              <p>The collection is getting ready for its next discovery.</p>
+            </div>
+          )}
+
+          <div className="home-collection-note">
+            <span><i className="fa-solid fa-book-open" aria-hidden="true"></i> {organisms.length} specimens in the collection</span>
+            <button onClick={() => navigate('/organisms')}>Explore the full collection</button>
+          </div>
+        </div>
+      </section>
+
+      {topBlogs.length > 0 && (
+        <section className={`home-blog-section ${isDark ? 'home-blog-section-dark' : ''}`}>
+          <div className="home-blog-inner">
+            <div className="home-blog-heading">
+              <div>
+                <p className="home-section-eyebrow"><i className="fa-solid fa-book-open" aria-hidden="true"></i> FROM THE BIOLOGY JOURNAL</p>
+                <h2>Ideas worth exploring.</h2>
+                <p>Catch up on the most-read stories from our biology community.</p>
+              </div>
+              <button className="home-blog-browse" onClick={() => navigate('/blogs')}>
+                Explore all blogs <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div className="home-blog-grid">
+              {topBlogs.map((blog, index) => (
+                <button
+                  type="button"
+                  key={blog.id}
+                  className="home-blog-card"
+                  style={{ animationDelay: `${index * 100}ms` }}
+                  onClick={() => navigate(`/blog/${blog.id}`)}
+                  aria-label={`Read blog: ${blog.title}`}
+                >
+                  <div className="home-blog-image">
+                    {blog.image_url ? (
+                      <img
+                        src={blog.image_url}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onError={(event) => {
+                          event.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : null}
+                    <span className="home-blog-image-mark" aria-hidden="true">
+                      <i className="fa-solid fa-book-open"></i>
+                    </span>
+                    <span className="home-blog-rank">{String(index + 1).padStart(2, '0')}</span>
+                  </div>
+                  <div className="home-blog-copy">
+                    <span className="home-blog-subject">{blog.subject || 'BIOLOGY JOURNAL'}</span>
+                    <h3>{blog.title}</h3>
+                    <p>{typeof blog.content === 'string' ? `${blog.content.slice(0, 110).trim()}${blog.content.length > 110 ? '…' : ''}` : 'Explore a story from the world of biology.'}</p>
+                    <span className="home-blog-meta">
+                      <span><i className="fa-solid fa-eye" aria-hidden="true"></i>{Number(blog.views) || 0} reads</span>
+                      <span>{formatDateIST(blog.created_at, { month: 'short', day: 'numeric' })}</span>
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Animated Sidebar Menu */}
       {showMenu && (
-        <div className="fixed inset-0 z-40 flex">
+        <div className={`home-menu-overlay fixed inset-0 z-40 flex ${isDark ? 'home-menu-overlay-dark' : ''}`}>
           {/* Backdrop */}
           <div
-            className="absolute inset-0 bg-black bg-opacity-50 backdrop-fade"
+            className="home-menu-backdrop absolute inset-0 bg-black bg-opacity-50 backdrop-fade"
             onClick={() => setShowMenu(false)}
           ></div>
 
           {/* Sidebar */}
           <div
-            className={`relative ml-auto w-64 h-screen ${
-              isDark ? 'bg-gray-800' : 'bg-gray-700'
-            } shadow-2xl transform transition-transform duration-400 ease-out sidebar-enter ${
+            className={`home-sidebar relative ml-auto h-screen shadow-2xl transform transition-transform duration-400 ease-out sidebar-enter ${
               showMenu ? 'translate-x-0' : 'translate-x-full'
             } flex flex-col`}
           >
-            {/* Close Button */}
-            <div className="flex justify-end p-4">
+            <div className="home-sidebar-header">
+              <span className="home-sidebar-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+              <div className="home-sidebar-heading">
+                <strong>{siteSettings?.website_name || 'ZooMuseum'}</strong>
+                <small>Explore and learn</small>
+              </div>
               <button
                 onClick={() => setShowMenu(false)}
-                className="text-white hover:text-gray-300 text-2xl transition-colors duration-300"
+                className="home-sidebar-close"
+                aria-label="Close navigation menu"
               >
-                ✕
+                <i className="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </div>
 
             {/* Menu Items */}
-            <nav className="flex-1 px-6 py-4">
-              <ul className="space-y-3 flex flex-col">
+            <nav className="home-sidebar-nav flex-1 px-6 py-4" aria-label="Main navigation">
+              <p className="home-sidebar-label">DISCOVER</p>
+              <ul className="space-y-2 flex flex-col">
                 <li className="menu-item">
                   <button
                     onClick={() => {
                       navigate('/organisms');
                       setShowMenu(false);
                     }}
-                    className="menu-text w-full text-left text-white hover:text-yellow-400 py-3 px-4 rounded-lg hover:bg-gray-700 transition-all duration-300 flex items-center gap-3 text-lg"
+                    className="home-sidebar-link menu-text w-full text-left py-3 px-4 rounded-lg transition-all duration-300 flex items-center gap-3 text-lg"
                   >
                     <i className="fa-solid fa-binoculars"></i>
                     <span>Explore</span>
@@ -555,7 +675,7 @@ const Homepage = () => {
                       navigate('/biotube');
                       setShowMenu(false);
                     }}
-                    className="menu-text w-full text-left text-white hover:text-yellow-400 py-3 px-4 rounded-lg hover:bg-gray-700 transition-all duration-300 flex items-center gap-3 text-lg"
+                    className="home-sidebar-link menu-text w-full text-left py-3 px-4 rounded-lg transition-all duration-300 flex items-center gap-3 text-lg"
                   >
                     <i className="fa-solid fa-video"></i>
                     <span>BioTube</span>
@@ -567,7 +687,7 @@ const Homepage = () => {
                       setShowSuggestionModal(true);
                       setShowMenu(false);
                     }}
-                    className="menu-text w-full text-left text-white hover:text-yellow-400 py-3 px-4 rounded-lg hover:bg-gray-700 transition-all duration-300 flex items-center gap-3 text-lg"
+                    className="home-sidebar-link menu-text w-full text-left py-3 px-4 rounded-lg transition-all duration-300 flex items-center gap-3 text-lg"
                   >
                     <i className="fa-solid fa-lightbulb"></i>
                     <span>Suggest Species</span>
@@ -579,7 +699,7 @@ const Homepage = () => {
                       setShowAdminLogin(true);
                       setShowMenu(false);
                     }}
-                    className="menu-text w-full text-left text-white hover:text-yellow-400 py-3 px-4 rounded-lg hover:bg-gray-700 transition-all duration-300 flex items-center gap-3 text-lg"
+                    className="home-sidebar-link menu-text w-full text-left py-3 px-4 rounded-lg transition-all duration-300 flex items-center gap-3 text-lg"
                   >
                     <i className="fa-solid fa-shield"></i>
                     <span>Admin Login</span>
@@ -591,7 +711,7 @@ const Homepage = () => {
                       navigate('/about');
                       setShowMenu(false);
                     }}
-                    className="menu-text w-full text-left text-white hover:text-yellow-400 py-3 px-4 rounded-lg hover:bg-gray-700 transition-all duration-300 flex items-center gap-3 text-lg"
+                    className="home-sidebar-link menu-text w-full text-left py-3 px-4 rounded-lg transition-all duration-300 flex items-center gap-3 text-lg"
                   >
                     <i className="fa-solid fa-circle-info"></i>
                     <span>About Us</span>
@@ -603,7 +723,7 @@ const Homepage = () => {
                       navigate('/blogs');
                       setShowMenu(false);
                     }}
-                    className="menu-text w-full text-left text-white hover:text-yellow-400 py-3 px-4 rounded-lg hover:bg-gray-700 transition-all duration-300 flex items-center gap-3 text-lg"
+                    className="home-sidebar-link menu-text w-full text-left py-3 px-4 rounded-lg transition-all duration-300 flex items-center gap-3 text-lg"
                   >
                     <i className="fa-solid fa-book"></i>
                     <span>Blog</span>
@@ -615,7 +735,7 @@ const Homepage = () => {
                       navigate('/privacypolicy');
                       setShowMenu(false);
                     }}
-                    className="menu-text w-full text-left text-white hover:text-yellow-400 py-3 px-4 rounded-lg hover:bg-gray-700 transition-all duration-300 flex items-center gap-3 text-lg"
+                    className="home-sidebar-link menu-text w-full text-left py-3 px-4 rounded-lg transition-all duration-300 flex items-center gap-3 text-lg"
                   >
                     <i className="fa-solid fa-lock"></i>
                     <span>Privacy Policy</span>
@@ -625,7 +745,7 @@ const Homepage = () => {
             </nav>
 
             {/* Footer in Sidebar */}
-            <div className="border-t border-gray-600 p-4">
+            <div className="home-sidebar-footer">
               <p className="text-gray-400 text-sm text-center">© 2025–{new Date().getFullYear()} {siteSettings?.website_name || 'ZooMuseum'}</p>
             </div>
           </div>

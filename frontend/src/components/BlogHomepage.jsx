@@ -80,7 +80,7 @@ const BlogHomepage = ({ isDark }) => {
   };
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' : 'bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50'}`}>
+    <div className={`blog-page min-h-screen ${isDark ? 'blog-page-dark' : ''}`}>
       <Helmet>
         <title>Biology Blog - Articles & Insights | BioMuseum</title>
         <meta name="description" content="Read insightful biology blog posts, articles, and educational content about organisms, ecosystems, and life science." />
@@ -92,32 +92,30 @@ const BlogHomepage = ({ isDark }) => {
       </Helmet>
 
       {/* Header */}
-      <div className={`sticky top-0 z-40 backdrop-blur-md ${isDark ? 'bg-gray-800/80 border-gray-700' : 'bg-white/80 border-gray-200'} border-b shadow-lg`}>
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-6">
+      <div className="blog-header sticky top-0 z-40">
+        <div className="blog-header-inner max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4">
           <div className="flex flex-col gap-2 sm:gap-3">
             <div className="flex items-center justify-between gap-2 sm:gap-3">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <button
                   onClick={() => navigate('/')}
-                  className={`px-2.5 sm:px-3 py-2 rounded-lg font-semibold transition-all min-h-[2.5rem] min-w-[2.5rem] flex items-center justify-center flex-shrink-0 ${
-                    isDark
-                      ? 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-                      : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
-                  }`}
+                  className="blog-back-button"
+                  aria-label="Back to home"
                 >
-                  ←
+                  <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 </button>
-                <h1 className={`text-lg sm:text-2xl md:text-4xl font-bold truncate ${
-                  isDark ? 'text-white' : 'text-gray-900'
-                }`}>
-                  <i className="fa-solid fa-book mr-1"></i>Blogs
-                </h1>
+                <div className="blog-header-brand min-w-0">
+                  <h1 className="text-lg sm:text-2xl font-bold truncate">
+                    <i className="fa-solid fa-book-open mr-2" aria-hidden="true"></i>BioJournal
+                  </h1>
+                  <p className="blog-header-caption">Biology stories & field notes</p>
+                </div>
               </div>
               <button
                 onClick={() => setShowSuggestionModal(true)}
-                className="px-3 sm:px-4 py-2 rounded-lg font-semibold text-sm sm:text-base bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:shadow-lg transition-all active:scale-95 min-h-[2.5rem] whitespace-nowrap flex-shrink-0"
+                className="blog-suggest-button px-3 sm:px-4 py-2 rounded-lg font-semibold text-sm sm:text-base min-h-[2.5rem] whitespace-nowrap flex-shrink-0"
               >
-                <i className="fa-solid fa-lightbulb mr-1"></i>Suggest
+                <i className="fa-solid fa-lightbulb mr-2" aria-hidden="true"></i>Suggest a topic
               </button>
             </div>
           </div>
@@ -125,55 +123,63 @@ const BlogHomepage = ({ isDark }) => {
       </div>
 
       {/* Search Bar */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
-        <div className="relative">
+      <div className="blog-search-section max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6">
+        <div className="blog-search-wrap relative">
           <input
             type="text"
             placeholder="Search blogs..."
             value={searchQuery}
             onChange={handleSearch}
-            className={`w-full px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl border-2 text-sm sm:text-base transition-all focus:outline-none ${
-              isDark
-                ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:border-blue-400'
-                : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500'
-            }`}
+            className="blog-search-input w-full px-4 sm:px-5 py-2.5 sm:py-3 text-sm sm:text-base"
           />
-          <span className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-lg sm:text-2xl pointer-events-none"><i className="fa-solid fa-search"></i></span>
+          <span className="blog-search-icon absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 pointer-events-none"><i className="fa-solid fa-search" aria-hidden="true"></i></span>
         </div>
       </div>
 
+      <section className="blog-hero">
+        <div className="blog-hero-copy">
+          <span className="blog-hero-eyebrow"><i className="fa-solid fa-feather-pointed" aria-hidden="true"></i> FIELD NOTES FROM THE LIVING WORLD</span>
+          <h2>Small details.<br />Bigger discoveries.</h2>
+          <p>Explore thoughtful stories, fresh perspectives, and the science that connects every form of life.</p>
+        </div>
+        <div className="blog-hero-art" aria-hidden="true">
+          <span className="blog-art-ring blog-art-ring-one"></span>
+          <span className="blog-art-ring blog-art-ring-two"></span>
+          <span className="blog-art-book"><i className="fa-solid fa-book-open"></i></span>
+          <span className="blog-art-leaf"><i className="fa-solid fa-leaf"></i></span>
+          <span className="blog-art-caption"><i className="fa-solid fa-quote-left"></i> Read. Wonder. Discover.</span>
+        </div>
+      </section>
+
       {/* Blogs Grid */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 pb-8 sm:pb-12">
+      <div className="blog-listing-section max-w-7xl mx-auto px-3 sm:px-4 md:px-6 pb-8 sm:pb-12">
         {loading ? (
-          <div className="text-center py-8 sm:py-12">
-            <div className="inline-block animate-spin rounded-full h-10 sm:h-12 w-10 sm:w-12 border-b-2 border-blue-500"></div>
-            <p className={`mt-3 sm:mt-4 text-base sm:text-lg ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Loading blogs...</p>
+          <div className="blog-empty-state text-center py-8 sm:py-12">
+            <div className="blog-loading-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></div>
+            <p className="mt-3 sm:mt-4 text-base sm:text-lg">Gathering stories...</p>
           </div>
         ) : filteredBlogs.length === 0 ? (
-          <div className="text-center py-8 sm:py-12">
-            <p className={`text-base sm:text-lg ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <div className="blog-empty-state text-center py-8 sm:py-12">
+            <div className="blog-empty-icon"><i className="fa-solid fa-book-open" aria-hidden="true"></i></div>
+            <p className="text-base sm:text-lg">
               {searchQuery ? 'No blogs found matching your search.' : 'No blogs available yet. Check back soon!'}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
+          <div className="blog-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
             {filteredBlogs.map((blog) => (
               <div
                 key={blog.id}
                 onClick={() => navigate(`/blog/${blog.id}`)}
-                className={`group cursor-pointer rounded-2xl overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-2xl backdrop-blur-md active:scale-95 ${
-                  isDark
-                    ? 'bg-gray-800/40 border-2 border-gradient-to-r from-blue-500/60 to-purple-500/60 hover:bg-gray-700/60'
-                    : 'bg-white/40 border-2 border-gradient-to-r from-blue-400/70 to-purple-400/70 hover:bg-white/80'
-                }`}
+                className="blog-card group cursor-pointer rounded-2xl overflow-hidden"
               >
                 {/* Image */}
                 {blog.image_url && (
-                  <div className="relative h-28 sm:h-36 md:h-44 overflow-hidden bg-gradient-to-br from-blue-400 to-purple-500">
+                  <div className="blog-card-image relative h-36 sm:h-44 md:h-52 overflow-hidden">
                     <img
                       src={blog.image_url}
                       alt={blog.subject}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                      className="blog-card-img w-full h-full object-cover"
                       onError={(e) => {
                         e.target.src = 'https://via.placeholder.com/400x250?text=Blog+Image';
                       }}
@@ -182,33 +188,33 @@ const BlogHomepage = ({ isDark }) => {
                 )}
 
                 {/* Content */}
-                <div className="p-2.5 sm:p-3 md:p-5 h-full flex flex-col">
+                <div className="blog-card-content p-4 sm:p-5 md:p-6 h-full flex flex-col">
                   <div className="flex items-start justify-between gap-1.5 mb-1.5 sm:mb-2 flex-1">
                     <div className="flex-1 min-w-0">
-                      <h3 className={`font-bold text-sm sm:text-base line-clamp-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                      <h3 className="blog-card-title font-bold text-sm sm:text-base line-clamp-2">
                         {blog.title}
                       </h3>
-                      <p className={`text-xs mt-0.5 line-clamp-1 ${isDark ? 'text-purple-300' : 'text-purple-600'}`}>
+                      <p className="blog-card-subject text-xs mt-1 line-clamp-1">
                         {blog.subject}
                       </p>
                     </div>
                   </div>
 
-                  <p className={`line-clamp-1 mb-2 text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                  <p className="blog-card-excerpt line-clamp-2 mb-4 text-sm">
                     {blog.content.substring(0, 60)}...
                   </p>
 
                   {/* Meta Info */}
-                  <div className="flex items-center justify-between text-xs gap-1.5 mt-auto">
+                  <div className="blog-card-meta flex items-center justify-between text-xs gap-1.5 mt-auto">
                     <div className="flex gap-1.5 sm:gap-2">
-                      <span className={`flex items-center gap-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                        <i className="fa-solid fa-eye mr-1"></i>{blog.views || 0}
+                      <span className="flex items-center gap-1">
+                        <i className="fa-solid fa-eye" aria-hidden="true"></i>{blog.views || 0}
                       </span>
-                      <span className={`flex items-center gap-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                        <i className="fa-solid fa-heart mr-1"></i>{blog.likes || 0}
+                      <span className="flex items-center gap-1">
+                        <i className="fa-solid fa-heart" aria-hidden="true"></i>{blog.likes || 0}
                       </span>
                     </div>
-                    <span className={`${isDark ? 'text-gray-500' : 'text-gray-500'} text-xs whitespace-nowrap`}>
+                    <span className="text-xs whitespace-nowrap">
                       {formatDateIST(blog.created_at, { month: 'short', day: 'numeric' })}
                     </span>
                   </div>
@@ -221,12 +227,12 @@ const BlogHomepage = ({ isDark }) => {
 
       {/* Suggestion Modal */}
       {showSuggestionModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-3 sm:p-4">
-          <div className={`rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-md w-full p-5 sm:p-8 max-h-[90vh] sm:max-h-none overflow-y-auto ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
+        <div className="blog-suggest-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-3 sm:p-4">
+          <div className="blog-suggest-dialog rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-md w-full p-5 sm:p-8 max-h-[90vh] sm:max-h-none overflow-y-auto">
             <h2 className={`text-xl sm:text-2xl font-bold mb-2 sm:mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>
               <i className="fa-solid fa-lightbulb mr-2"></i>Suggest a Topic
             </h2>
-            <p className={`mb-4 sm:mb-6 text-sm sm:text-base ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <p             className="blog-suggest-description mb-4 sm:mb-6 text-sm sm:text-base">
               Have a biology topic you'd like us to write about?
             </p>
 
@@ -236,7 +242,7 @@ const BlogHomepage = ({ isDark }) => {
                 placeholder="Your Name"
                 value={suggestionForm.user_name}
                 onChange={(e) => setSuggestionForm({ ...suggestionForm, user_name: e.target.value })}
-                className={`w-full px-4 py-2.5 rounded-lg border-2 text-sm sm:text-base focus:outline-none transition-all min-h-[2.5rem] ${
+                className={`blog-suggest-control w-full px-4 py-2.5 rounded-lg border-2 text-sm sm:text-base focus:outline-none transition-all min-h-[2.5rem] ${
                   isDark
                     ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:border-blue-400'
                     : 'bg-gray-100 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500'
@@ -248,7 +254,7 @@ const BlogHomepage = ({ isDark }) => {
                 placeholder="Your Email"
                 value={suggestionForm.user_email}
                 onChange={(e) => setSuggestionForm({ ...suggestionForm, user_email: e.target.value })}
-                className={`w-full px-4 py-2.5 rounded-lg border-2 text-sm sm:text-base focus:outline-none transition-all min-h-[2.5rem] ${
+                className={`blog-suggest-control w-full px-4 py-2.5 rounded-lg border-2 text-sm sm:text-base focus:outline-none transition-all min-h-[2.5rem] ${
                   isDark
                     ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:border-blue-400'
                     : 'bg-gray-100 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500'
@@ -260,7 +266,7 @@ const BlogHomepage = ({ isDark }) => {
                 placeholder="Blog Subject/Topic"
                 value={suggestionForm.blog_subject}
                 onChange={(e) => setSuggestionForm({ ...suggestionForm, blog_subject: e.target.value })}
-                className={`w-full px-4 py-2.5 rounded-lg border-2 text-sm sm:text-base focus:outline-none transition-all min-h-[2.5rem] ${
+                className={`blog-suggest-control w-full px-4 py-2.5 rounded-lg border-2 text-sm sm:text-base focus:outline-none transition-all min-h-[2.5rem] ${
                   isDark
                     ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:border-blue-400'
                     : 'bg-gray-100 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500'
@@ -272,7 +278,7 @@ const BlogHomepage = ({ isDark }) => {
                 value={suggestionForm.blog_description}
                 onChange={(e) => setSuggestionForm({ ...suggestionForm, blog_description: e.target.value })}
                 rows="3"
-                className={`w-full px-4 py-2.5 rounded-lg border-2 text-sm sm:text-base focus:outline-none transition-all min-h-[5rem] ${
+                className={`blog-suggest-control w-full px-4 py-2.5 rounded-lg border-2 text-sm sm:text-base focus:outline-none transition-all min-h-[5rem] ${
                   isDark
                     ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:border-blue-400'
                     : 'bg-gray-100 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500'
@@ -283,18 +289,14 @@ const BlogHomepage = ({ isDark }) => {
                 <button
                   type="button"
                   onClick={() => setShowSuggestionModal(false)}
-                  className={`flex-1 px-4 py-2.5 rounded-lg font-semibold text-sm sm:text-base transition-all min-h-[2.5rem] active:scale-95 ${
-                    isDark
-                      ? 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-                      : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
-                  }`}
+                  className="blog-suggest-cancel flex-1 px-4 py-2.5 rounded-lg font-semibold text-sm sm:text-base min-h-[2.5rem]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={suggestionSubmitting}
-                  className="flex-1 px-4 py-2.5 rounded-lg font-semibold text-sm sm:text-base bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:shadow-lg transition-all disabled:opacity-50 active:scale-95 min-h-[2.5rem]"
+                  className="blog-suggest-submit flex-1 px-4 py-2.5 rounded-lg font-semibold text-sm sm:text-base min-h-[2.5rem]"
                 >
                   {suggestionSubmitting ? 'Sending...' : 'Submit'}
                 </button>

@@ -33,7 +33,7 @@ const AboutUs = ({ isDark }) => {
   }, [BACKEND_URL]);
 
   return (
-    <div className={`flex flex-col min-h-screen ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
+    <div className={`about-page flex flex-col min-h-screen ${isDark ? 'about-page-dark' : ''}`}>
       <Helmet>
         <title>About {siteSettings?.website_name || 'BioMuseum'} - Learn Our Mission & Story</title>
         <meta name="description" content={`Discover the mission and story of ${siteSettings?.website_name || 'BioMuseum'}. We're dedicated to making biology education interactive, engaging, and accessible to everyone.`} />
@@ -58,52 +58,72 @@ const AboutUs = ({ isDark }) => {
         </script>
       </Helmet>
       {/* Header */}
-      <header className={`${isDark ? 'bg-gray-800' : 'bg-gray-700'} shadow-lg sticky top-0 z-50`}>
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
+      <header className="about-header sticky top-0 z-50">
+        <div className="about-header-inner max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex justify-between items-center">
-            <h1 className="text-lg sm:text-2xl font-bold text-yellow-400"><i className="fa-solid fa-leaf mr-2"></i>{siteSettings?.website_name || 'BioMuseum'}</h1>
+            <div className="about-brand">
+              <span className="about-brand-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+              <div>
+                <strong>{siteSettings?.website_name || 'BioMuseum'}</strong>
+                <small>Life, documented</small>
+              </div>
+            </div>
             <button
               onClick={() => navigate('/')}
-              className={`${isDark ? 'bg-gray-700 hover:bg-gray-600 text-gray-200' : 'bg-gray-600 hover:bg-gray-500 text-gray-200'} px-3 sm:px-4 py-2 rounded font-semibold text-xs sm:text-sm transition-all duration-200`}
+              className="about-back-button"
             >
-              ← Back
+              <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+              <span>Back to museum</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className={`flex-1 py-8 sm:py-12 md:py-16 px-4 sm:px-6`}>
-        <div className="max-w-4xl mx-auto">
+      <main className="about-main flex-1 py-8 sm:py-12 md:py-16 px-4 sm:px-6">
+        <section className="about-hero">
+          <div className="about-hero-copy">
+            <span className="about-hero-eyebrow"><i className="fa-solid fa-seedling" aria-hidden="true"></i> OUR STORY & MISSION</span>
+            <h2>Curiosity brings biology to life.</h2>
+            <p>
+              Discover the people, purpose, and passion behind {siteSettings?.website_name || 'BioMuseum'}.
+            </p>
+            <button className="about-hero-action" onClick={() => navigate('/organisms')}>
+              <i className="fa-solid fa-compass" aria-hidden="true"></i>
+              Explore the collection
+            </button>
+          </div>
+          <div className="about-hero-art" aria-hidden="true">
+            <span className="about-hero-orbit about-hero-orbit-one"></span>
+            <span className="about-hero-orbit about-hero-orbit-two"></span>
+            <span className="about-hero-leaf"><i className="fa-solid fa-leaf"></i></span>
+            <span className="about-hero-butterfly">🦋</span>
+            <span className="about-hero-caption"><i className="fa-solid fa-book-open"></i> A living catalogue</span>
+          </div>
+        </section>
+
+        <div className="about-content-width max-w-5xl mx-auto">
           {/* About Section */}
-          <div className={`${isDark ? 'bg-gray-800' : 'bg-white'} rounded-xl shadow-lg p-6 sm:p-8 md:p-12 mb-8`}>
-            <div className="text-center mb-8 sm:mb-12">
-              <h2 className={`text-2xl sm:text-3xl md:text-4xl font-bold mb-3 sm:mb-4 ${isDark ? 'text-white' : 'text-gray-800'}`}>
-                About {siteSettings?.website_name || 'BioMuseum'}
-              </h2>
-              <p className={`text-base sm:text-lg ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Interactive Biology Museum
-              </p>
-            </div>
+          <div className={`about-content-shell ${isDark ? 'about-content-shell-dark' : ''} rounded-xl shadow-lg p-6 sm:p-8 md:p-12 mb-8`}>
 
             {/* Mission Statement */}
-            <div className="mb-8 sm:mb-12">
-              <h3 className={`text-xl sm:text-2xl font-bold mb-3 sm:mb-4 ${isDark ? 'text-yellow-400' : 'text-gray-800'}`}>
-                Our Mission
-              </h3>
-              <p className={`text-sm sm:text-base leading-relaxed ${isDark ? 'text-gray-300' : 'text-black'}`}>
-                Our World is Built on Biology and Once We Begin to Understand it, it Becomes a Technology
-              </p>
+            <div className="about-mission-card mb-8 sm:mb-12">
+              <span className="about-mission-icon"><i className="fa-solid fa-lightbulb" aria-hidden="true"></i></span>
+              <div>
+                <p className="about-section-eyebrow">OUR MISSION</p>
+                <h3>Our world is built on biology.</h3>
+                <p>Once we begin to understand it, it becomes a technology.</p>
+              </div>
             </div>
 
             {/* What We Offer */}
-            <div className="mb-8 sm:mb-12">
-              <h3 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-yellow-400' : 'text-gray-800'}`}>
+            <section className="about-offers-section mb-8 sm:mb-12">
+              <h3 className="about-section-title text-xl sm:text-2xl font-bold mb-4 sm:mb-6">
                 What We Offer
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                <div className={`p-4 sm:p-6 rounded-lg ${isDark ? 'bg-gray-700' : 'bg-white border border-gray-200'}`}>
-                  <div className="text-2xl sm:text-3xl mb-3"><i className="fa-solid fa-microscope"></i></div>
+              <div className="about-offer-grid grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                <div className="about-offer-card p-4 sm:p-6 rounded-lg">
+                  <div className="about-offer-icon"><i className="fa-solid fa-microscope" aria-hidden="true"></i></div>
                   <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-black'}`}>
                     Interactive Exploration
                   </h4>
@@ -111,8 +131,8 @@ const AboutUs = ({ isDark }) => {
                     Discover diverse organisms and learn about their fascinating characteristics through our interactive platform.
                   </p>
                 </div>
-                <div className={`p-4 sm:p-6 rounded-lg ${isDark ? 'bg-gray-700' : 'bg-white border border-gray-200'}`}>
-                  <div className="text-2xl sm:text-3xl mb-3"><i className="fa-solid fa-book"></i></div>
+                <div className="about-offer-card p-4 sm:p-6 rounded-lg">
+                  <div className="about-offer-icon"><i className="fa-solid fa-book" aria-hidden="true"></i></div>
                   <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-black'}`}>
                     Educational Content
                   </h4>
@@ -120,8 +140,8 @@ const AboutUs = ({ isDark }) => {
                     Access to comprehensive information about morphology, physiology, and characteristics of various organisms.
                   </p>
                 </div>
-                <div className={`p-4 sm:p-6 rounded-lg ${isDark ? 'bg-gray-700' : 'bg-white border border-gray-200'}`}>
-                  <div className="text-2xl sm:text-3xl mb-3"><i className="fa-solid fa-video"></i></div>
+                <div className="about-offer-card p-4 sm:p-6 rounded-lg">
+                  <div className="about-offer-icon"><i className="fa-solid fa-video" aria-hidden="true"></i></div>
                   <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-black'}`}>
                     BioTube Videos
                   </h4>
@@ -129,8 +149,8 @@ const AboutUs = ({ isDark }) => {
                     Watch the educational videos about various organisms and biological concepts from experts in the field.
                   </p>
                 </div>
-                <div className={`p-4 sm:p-6 rounded-lg ${isDark ? 'bg-gray-700' : 'bg-white border border-gray-200'}`}>
-                  <div className="text-2xl sm:text-3xl mb-3"><i className="fa-solid fa-users"></i></div>
+                <div className="about-offer-card p-4 sm:p-6 rounded-lg">
+                  <div className="about-offer-icon"><i className="fa-solid fa-users" aria-hidden="true"></i></div>
                   <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-black'}`}>
                     Community Contribution
                   </h4>
@@ -139,17 +159,17 @@ const AboutUs = ({ isDark }) => {
                   </p>
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* Our History */}
-            <div className="mb-8 sm:mb-12">
-              <h3 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-yellow-400' : 'text-gray-800'}`}>
+            <section className="about-history-section mb-8 sm:mb-12">
+              <h3 className="about-section-title text-xl sm:text-2xl font-bold mb-4 sm:mb-6">
                 Our Journey & History
               </h3>
-              <div className={`${isDark ? 'bg-gray-700' : 'bg-gray-50'} p-6 sm:p-8 rounded-lg`}>
-                <div className="space-y-4 sm:space-y-6">
+              <div className="about-history-panel p-5 sm:p-8 rounded-lg">
+                <div className="about-timeline space-y-4 sm:space-y-6">
                   {/* The Beginning */}
-                  <div>
+                  <div className="about-timeline-item">
                     <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-yellow-300' : 'text-blue-700'}`}>
                       <i className="fa-solid fa-lightbulb mr-2"></i>The Beginning
                     </h4>
@@ -159,7 +179,7 @@ const AboutUs = ({ isDark }) => {
                   </div>
 
                   {/* The Core Idea */}
-                  <div>
+                  <div className="about-timeline-item">
                     <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-yellow-300' : 'text-blue-700'}`}>
                       <i className="fa-solid fa-brain mr-2"></i>The Core Idea
                     </h4>
@@ -169,14 +189,14 @@ const AboutUs = ({ isDark }) => {
                   </div>
 
                   {/* Development Journey */}
-                  <div>
+                  <div className="about-timeline-item">
                     <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-yellow-300' : 'text-blue-700'}`}>
                       <i className="fa-solid fa-hammer mr-2"></i>Development & Growth
                     </h4>
                     <p className={`text-sm sm:text-base leading-relaxed mb-3 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                       Over the course of more than 7 months of dedicated development, {siteSettings?.website_name || 'BioMuseum'} evolved from concept to reality. With the support and guidance of the Zoological Department teachers, the platform was carefully crafted to meet the needs of students and researchers. Every organism in the museum was meticulously digitalized, complete with detailed information about morphology, physiology, taxonomy, and characteristics.
                     </p>
-                    <div className={`${isDark ? 'bg-gray-600' : 'bg-blue-50'} p-3 sm:p-4 rounded text-sm sm:text-base`}>
+                    <div className="about-days-highlight p-3 sm:p-4 rounded text-sm sm:text-base">
                       <p className={`${isDark ? 'text-gray-200' : 'text-gray-800'}`}>
                         <i className="fa-solid fa-check text-green-500 mr-2"></i><strong>Days of Development:</strong> 210+ days of continuous work
                       </p>
@@ -184,7 +204,7 @@ const AboutUs = ({ isDark }) => {
                   </div>
 
                   {/* Launch & Inauguration */}
-                  <div>
+                  <div className="about-timeline-item">
                     <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-yellow-300' : 'text-blue-700'}`}>
                       <i className="fa-solid fa-rocket mr-2"></i>Inauguration & Launch
                     </h4>
@@ -194,7 +214,7 @@ const AboutUs = ({ isDark }) => {
                   </div>
 
                   {/* Key Achievements */}
-                  <div>
+                  <div className="about-timeline-item">
                     <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-yellow-300' : 'text-blue-700'}`}>
                       <i className="fa-solid fa-star mr-2"></i>Key Achievements
                     </h4>
@@ -208,7 +228,7 @@ const AboutUs = ({ isDark }) => {
                   </div>
 
                   {/* Our Vision */}
-                  <div>
+                  <div className="about-timeline-item">
                     <h4 className={`text-base sm:text-lg font-semibold mb-2 ${isDark ? 'text-yellow-300' : 'text-blue-700'}`}>
                       <i className="fa-solid fa-eye mr-2"></i>Our Vision Forward
                     </h4>
@@ -218,12 +238,12 @@ const AboutUs = ({ isDark }) => {
                   </div>
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* Quick Links */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-12">
+            <div className="about-info-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-12">
               {/* About Section */}
-              <div>
+              <div className="about-info-card">
                 <h4 className={`text-base sm:text-lg font-semibold mb-3 ${isDark ? 'text-yellow-400' : 'text-gray-800'}`}>
                   Quick Links
                 </h4>
@@ -250,7 +270,7 @@ const AboutUs = ({ isDark }) => {
               </div>
 
               {/* Contact Info */}
-              <div>
+              <div className="about-info-card">
                 <h4 className={`text-base sm:text-lg font-semibold mb-3 ${isDark ? 'text-yellow-400' : 'text-gray-800'}`}>
                   Contact
                 </h4>
@@ -280,7 +300,7 @@ const AboutUs = ({ isDark }) => {
               </div>
 
               {/* Social Info */}
-              <div>
+              <div className="about-info-card">
                 <h4 className={`text-base sm:text-lg font-semibold mb-3 ${isDark ? 'text-yellow-400' : 'text-gray-800'}`}>
                   Location
                 </h4>
@@ -292,11 +312,11 @@ const AboutUs = ({ isDark }) => {
             </div>
 
             {/* Creator Info */}
-            <div className={`border-t ${isDark ? 'border-gray-700' : 'border-gray-200'} pt-6 sm:pt-8`}>
-              <h3 className={`text-xl sm:text-2xl font-bold mb-3 sm:mb-4 ${isDark ? 'text-yellow-400' : 'text-gray-800'}`}>
+            <section className="about-creator-section pt-6 sm:pt-8">
+              <h3 className="about-section-title text-xl sm:text-2xl font-bold mb-3 sm:mb-4">
                 Created By
               </h3>
-              <div className={`${isDark ? 'bg-gray-700' : 'bg-white border border-gray-200'} p-4 sm:p-6 rounded-lg`}>
+              <div className="about-creator-card p-4 sm:p-6 rounded-lg">
                 <p className={`text-base sm:text-lg font-semibold ${isDark ? 'text-white' : 'text-black'}`}>
                   Sarthak N. Kulkarni
                 </p>
@@ -305,18 +325,17 @@ const AboutUs = ({ isDark }) => {
                   SBES College of Science <br />
                   Chh. Sambhaji  Nagar, Maharashtra, India 
                   </p>
-                  <button>
-                    <a href="https://api.whatsapp.com/send/?phone=9322305058&text&type=phone_number&app_absent=0" target="_blank" rel="noopener noreferrer" className={`${isDark ? 'hover:text-yellow-400' : 'hover:text-yellow-600'} transition-colors duration-200 flex items-center gap-2 mt-3 text-xs sm:text-sm`}>
-                      <i className="fa-brands fa-whatsapp"></i>
-                      <span>Connect on WhatsApp</span>
-                    </a>
-                  </button>
+                <a href="https://api.whatsapp.com/send/?phone=9322305058&text&type=phone_number&app_absent=0" target="_blank" rel="noopener noreferrer" className="about-contact-link mt-3 text-xs sm:text-sm">
+                  <i className="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                  <span>Connect on WhatsApp</span>
+                  <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
               </div>
-            </div>
+            </section>
           </div>
 
           {/* Footer Info */}
-          <div className={`text-center text-xs sm:text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <div className="about-footer-info text-center text-xs sm:text-sm">
             <p className="mb-2">© Made with <i className="fa-solid fa-heart text-red-500"></i> @ Chh. Sambhaji Nagar</p>
             <p>All rights reserved. {siteSettings?.website_name || 'BioMuseum'} - Interactive Biology Museum</p>
           </div>

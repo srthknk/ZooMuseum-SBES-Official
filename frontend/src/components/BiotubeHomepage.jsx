@@ -109,7 +109,7 @@ const BiotubeHomepage = ({ isDark }) => {
   };
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}>
+    <div className={`biotube-page min-h-screen ${isDark ? 'biotube-page-dark' : ''}`}>
       <Helmet>
         <title>BioTube - Educational Biology Videos | BioMuseum</title>
         <meta name="description" content="Watch educational biology videos and tutorials on BioTube. Learn about species, ecosystems, and life science with expert-curated content." />
@@ -130,50 +130,46 @@ const BiotubeHomepage = ({ isDark }) => {
         </script>
       </Helmet>
       {/* Header with Video Suggestion Button */}
-      <div className={`sticky top-0 z-40 ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b shadow-sm`}>
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex justify-between items-center gap-2">
+      <div className="biotube-header sticky top-0 z-40">
+        <div className="biotube-header-inner max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex justify-between items-center gap-2">
           <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
             <a
               href="/"
-              className={`px-2 sm:px-3 py-2 rounded-lg font-semibold transition-all text-sm sm:text-base whitespace-nowrap ${
-                isDark
-                  ? 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-                  : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
-              }`}
+              className="biotube-back-link"
             >
-              ← Back
+              <i className="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Back</span>
             </a>
             <div className="min-w-0 flex-1">
-              <h1 className={`text-xl sm:text-3xl font-bold truncate ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                <i className="fas fa-video mr-2"></i>BioTube
+              <h1 className="biotube-page-title text-xl sm:text-3xl font-bold truncate">
+                <i className="fas fa-video mr-2" aria-hidden="true"></i>BioTube
               </h1>
-              <p className={`text-xs sm:text-sm truncate ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Explore Biology Videos
+              <p className="biotube-header-subtitle text-xs sm:text-sm truncate">
+                Watch & discover
               </p>
             </div>
           </div>
           <button
             onClick={() => setShowSuggestModal(true)}
-            className="px-2 sm:px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition-all text-xs sm:text-base whitespace-nowrap"
+            className="biotube-suggest-button px-2 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-base whitespace-nowrap"
           >
-            <i className="fa-solid fa-lightbulb mr-2"></i><span className="hidden sm:inline">Suggest</span>
+            <i className="fa-solid fa-lightbulb mr-2" aria-hidden="true"></i><span className="hidden sm:inline">Suggest a video</span>
           </button>
         </div>
       </div>
 
       {/* Search and Filter Section */}
-      <div className={`${isDark ? 'bg-gray-800' : 'bg-white'} py-4 sm:py-6 border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
-        <div className="max-w-7xl mx-auto px-3 sm:px-6">
+      <div className="biotube-search-section py-4 sm:py-6">
+        <div className="biotube-search-controls max-w-7xl mx-auto px-3 sm:px-6">
           {/* Search Bar */}
           <div className="mb-3 sm:mb-4">
-            <div className={`relative flex items-center ${isDark ? 'bg-gray-700' : 'bg-gray-100'} rounded-full px-3 sm:px-4 py-2`}>
-              <span className="text-lg sm:text-2xl mr-2 sm:mr-3"><i className="fa-solid fa-search"></i></span>
+            <div className="biotube-search-wrap relative flex items-center rounded-full px-3 sm:px-4 py-2">
+              <span className="biotube-search-icon text-lg sm:text-2xl mr-2 sm:mr-3"><i className="fa-solid fa-search" aria-hidden="true"></i></span>
               <input
                 type="text"
                 placeholder="Search videos..."
                 value={searchQuery}
                 onChange={handleSearch}
-                className={`flex-1 text-sm sm:text-base outline-none bg-transparent ${isDark ? 'text-white placeholder-gray-400' : 'text-gray-900 placeholder-gray-500'}`}
+                className="biotube-search-input flex-1 text-sm sm:text-base outline-none bg-transparent"
               />
             </div>
           </div>
@@ -182,23 +178,15 @@ const BiotubeHomepage = ({ isDark }) => {
           <div className="flex gap-2 sm:gap-3 flex-wrap items-center text-xs sm:text-base">
             <button
               onClick={() => setShowFilterModal(!showFilterModal)}
-              className={`px-2 sm:px-4 py-2 rounded-lg font-semibold transition-all flex items-center gap-1 sm:gap-2 text-xs sm:text-sm ${
-                isDark
-                  ? 'bg-purple-600 hover:bg-purple-700 text-white'
-                  : 'bg-purple-500 hover:bg-purple-600 text-white'
-              }`}
+              className="biotube-filter-toggle px-2 sm:px-4 py-2 rounded-lg font-semibold flex items-center gap-1 sm:gap-2 text-xs sm:text-sm"
             >
-              <i className="fa-solid fa-sliders-h mr-2"></i><span className="hidden sm:inline">Filters</span>
+              <i className="fa-solid fa-sliders-h mr-2" aria-hidden="true"></i><span className="hidden sm:inline">Filters</span>
             </button>
 
             {Object.values(filters).some(f => f !== '') && (
               <button
                 onClick={clearFilters}
-                className={`px-2 sm:px-4 py-2 rounded-lg font-semibold transition-all text-xs sm:text-sm ${
-                  isDark
-                    ? 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-                    : 'bg-gray-300 hover:bg-gray-400 text-gray-800'
-                }`}
+                className="biotube-clear-filters px-2 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm"
               >
                 <i className="fa-solid fa-times mr-2"></i><span className="hidden sm:inline">Clear</span>
               </button>
@@ -233,7 +221,7 @@ const BiotubeHomepage = ({ isDark }) => {
 
       {/* Filter Modal */}
       {showFilterModal && (
-        <div className={`${isDark ? 'bg-gray-800' : 'bg-white'} py-4 sm:py-6 border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+        <div className="biotube-filter-panel py-4 sm:py-6">
           <div className="max-w-7xl mx-auto px-3 sm:px-6">
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
               {/* Kingdom Filter */}
@@ -324,20 +312,35 @@ const BiotubeHomepage = ({ isDark }) => {
         </div>
       )}
 
+      <section className="biotube-hero">
+        <div className="biotube-hero-copy">
+          <span className="biotube-hero-eyebrow"><i className="fa-solid fa-circle-play" aria-hidden="true"></i> BIOLOGY, IN MOTION</span>
+          <h2>See life from a new perspective.</h2>
+          <p>Short lessons and curious encounters that bring the natural world closer, one video at a time.</p>
+        </div>
+        <div className="biotube-hero-art" aria-hidden="true">
+          <span className="biotube-orbit biotube-orbit-one"></span>
+          <span className="biotube-orbit biotube-orbit-two"></span>
+          <span className="biotube-play-mark"><i className="fa-solid fa-play"></i></span>
+          <span className="biotube-art-leaf"><i className="fa-solid fa-leaf"></i></span>
+          <span className="biotube-art-caption">Explore the living world</span>
+        </div>
+      </section>
+
       {/* Video Grid */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-12">
+      <div className="biotube-video-listing max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-12">
         {loading ? (
-          <div className="text-center py-12">
-            <div className={`text-2xl mb-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}><i className="fa-solid fa-video"></i></div>
-            <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>Loading videos...</p>
+          <div className="biotube-empty-state text-center py-12">
+            <div className="biotube-loading-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></div>
+            <p>Finding something fascinating...</p>
           </div>
         ) : filteredVideos.length === 0 ? (
-          <div className={`text-center py-12 rounded-lg ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
-            <div className={`text-4xl mb-4 ${isDark ? 'text-gray-600' : 'text-gray-400'}`}><i className="fa-solid fa-tv"></i></div>
-            <p className={`text-lg font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+          <div className="biotube-empty-state text-center py-12 rounded-lg">
+            <div className="biotube-empty-icon"><i className="fa-solid fa-tv" aria-hidden="true"></i></div>
+            <p className="text-lg font-semibold">
               No videos found
             </p>
-            <p className={`text-sm mt-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <p className="text-sm mt-2">
               Try adjusting your search or filters
             </p>
           </div>
@@ -347,30 +350,28 @@ const BiotubeHomepage = ({ isDark }) => {
               <a
                 key={video.id}
                 href={`/biotube/watch/${video.id}`}
-                className={`group btn-biotube rounded-lg overflow-hidden transition-all hover:shadow-lg ${
-                  isDark ? 'bg-gray-800 hover:bg-gray-700' : 'bg-white hover:bg-gray-50'
-                }`}
+                className="biotube-video-card group btn-biotube rounded-lg overflow-hidden"
               >
                 {/* Thumbnail */}
-                <div className="relative bg-black aspect-video overflow-hidden">
+                <div className="biotube-thumbnail relative bg-black aspect-video overflow-hidden">
                   <img
                     src={video.thumbnail_url || 'https://via.placeholder.com/320x180?text=No+Thumbnail'}
                     alt={video.title}
-                    className="organism-image w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="biotube-thumbnail-image organism-image w-full h-full object-cover"
                     onError={(e) => {
                       e.target.src = 'https://via.placeholder.com/320x180?text=Video';
                     }}
                   />
-                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center">
-                    <div className="text-white text-4xl opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="biotube-play-overlay absolute inset-0 flex items-center justify-center">
+                    <div className="biotube-play-button text-white text-4xl">
                       ▶
                     </div>
                   </div>
                 </div>
 
                 {/* Video Info */}
-                <div className="p-2 sm:p-4">
-                  <h3 className={`font-semibold line-clamp-2 mb-2 text-sm sm:text-base ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                <div className="biotube-video-content p-3 sm:p-5">
+                  <h3 className="biotube-video-title font-semibold line-clamp-2 mb-2 text-sm sm:text-base">
                     {video.title}
                   </h3>
                   
@@ -452,15 +453,15 @@ const SuggestVideoModal = ({ isDark, onClose, onSuccess, apiUrl }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className={`${isDark ? 'bg-gray-900' : 'bg-white'} rounded-xl p-6 w-full max-w-md shadow-2xl`}>
+    <div className="biotube-suggest-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="biotube-suggest-dialog rounded-xl p-6 w-full max-w-md shadow-2xl">
         <div className="flex justify-between items-center mb-4">
-          <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+          <h2 className="biotube-suggest-title text-2xl font-bold">
             <i className="fa-solid fa-lightbulb mr-2"></i>Suggest a Video
           </h2>
           <button
             onClick={onClose}
-            className={`text-2xl ${isDark ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-black'}`}
+            className="biotube-suggest-close text-2xl"
           >
             <i className="fa-solid fa-times"></i>
           </button>
@@ -487,7 +488,7 @@ const SuggestVideoModal = ({ isDark, onClose, onSuccess, apiUrl }) => {
                 type="text"
                 value={formData.user_name}
                 onChange={(e) => setFormData({...formData, user_name: e.target.value})}
-                className={`w-full px-3 py-2 rounded border ${isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300'}`}
+                className="biotube-suggest-control w-full px-3 py-2 rounded border"
                 placeholder="Enter your name"
               />
             </div>
@@ -499,7 +500,7 @@ const SuggestVideoModal = ({ isDark, onClose, onSuccess, apiUrl }) => {
               <select
                 value={formData.user_class}
                 onChange={(e) => setFormData({...formData, user_class: e.target.value})}
-                className={`w-full px-3 py-2 rounded border ${isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300'}`}
+                className="biotube-suggest-control w-full px-3 py-2 rounded border"
               >
                 <option value="">Select your class</option>
                 {educationalLevels.map(level => (
@@ -516,7 +517,7 @@ const SuggestVideoModal = ({ isDark, onClose, onSuccess, apiUrl }) => {
                 type="text"
                 value={formData.video_title}
                 onChange={(e) => setFormData({...formData, video_title: e.target.value})}
-                className={`w-full px-3 py-2 rounded border ${isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300'}`}
+                className="biotube-suggest-control w-full px-3 py-2 rounded border"
                 placeholder="e.g., Lion Hunting Behavior"
               />
             </div>
@@ -528,7 +529,7 @@ const SuggestVideoModal = ({ isDark, onClose, onSuccess, apiUrl }) => {
               <textarea
                 value={formData.video_description}
                 onChange={(e) => setFormData({...formData, video_description: e.target.value})}
-                className={`w-full px-3 py-2 rounded border ${isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300'}`}
+                className="biotube-suggest-control w-full px-3 py-2 rounded border"
                 placeholder="Brief description or YouTube link"
                 rows="3"
               />
@@ -537,7 +538,7 @@ const SuggestVideoModal = ({ isDark, onClose, onSuccess, apiUrl }) => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-500 text-white font-semibold rounded-lg transition-all"
+              className="biotube-suggest-submit w-full py-2 font-semibold rounded-lg"
             >
               {loading ? 'Submitting...' : <><i className="fa-solid fa-circle-check mr-2"></i>Submit Suggestion</>}
             </button>
