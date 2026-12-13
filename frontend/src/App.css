@@ -4831,6 +4831,48 @@ select option:checked {
     font-size: 10px;
 }
 
+.home-visitor-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 6px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #e5e7eb;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 700;
+}
+
+.home-visitor-stat i {
+    color: #86efac;
+    font-size: 10px;
+}
+
+.home-visitor-label {
+    color: #9ca3af;
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.home-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.12);
+    animation: home-live-pulse 1.8s ease-out infinite;
+}
+
+@keyframes home-live-pulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.12); }
+    50% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+}
+
 @keyframes home-content-arrive {
     from { opacity: 0; transform: translateY(18px); }
     to { opacity: 1; transform: translateY(0); }

@@ -155,6 +155,7 @@ const AdminProvider = ({ children }) => {
 const Homepage = () => {
   const [organisms, setOrganisms] = useState([]);
   const [topBlogs, setTopBlogs] = useState([]);
+  const [visitorStats, setVisitorStats] = useState({ total: 0, live: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
@@ -172,6 +173,33 @@ const Homepage = () => {
   useEffect(() => {
     fetchOrganisms();
     fetchTopBlogs();
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchVisitorStats = async () => {
+      try {
+        const response = await fetch(`${API}/visitors/stats`);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (isMounted) {
+          setVisitorStats({
+            total: Number(data.total) || 0,
+            live: Number(data.live) || 0
+          });
+        }
+      } catch (error) {
+        // Visitor stats are non-critical.
+      }
+    };
+
+    fetchVisitorStats();
+    const intervalId = window.setInterval(fetchVisitorStats, 30000);
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   // Apply custom colors and fonts from siteSettings
@@ -902,6 +930,16 @@ const Homepage = () => {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2 md:justify-end">
+              <span className="home-visitor-stat" title="Total unique visitors">
+                <i className="fa-solid fa-users" aria-hidden="true"></i>
+                <span>{visitorStats.total.toLocaleString('en-IN')}</span>
+                <span className="home-visitor-label">total</span>
+              </span>
+              <span className="home-visitor-stat" title="Visitors active in the last 5 minutes">
+                <span className="home-live-dot" aria-hidden="true"></span>
+                <span>{visitorStats.live.toLocaleString('en-IN')}</span>
+                <span className="home-visitor-label">live</span>
+              </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-gray-200">
                 <i className="fa-solid fa-code-branch text-green-400" aria-hidden="true"></i>
                 Version 2.2.5
@@ -5814,7 +5852,10 @@ function App() {
 
   // Initialize visitor tracking on app load
   useEffect(() => {
-    initializeVisitorTracking();
+    const cleanupTracking = initializeVisitorTracking();
+    return () => {
+      if (typeof cleanupTracking === 'function') cleanupTracking();
+    };
   }, []);
 
   // Disable right-click context menu in production only

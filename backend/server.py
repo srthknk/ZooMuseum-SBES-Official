@@ -4720,7 +4720,7 @@ async def track_visitor(visitor_data: VisitorData):
                 {
                     "$set": {
                         "last_seen": get_ist_now(),
-                        "visit_count": visitor_doc["visit_count"],
+                        "visit_count": existing_visitor.get("visit_count", 1),
                         "pages_visited": pages,
                         "page_url": visitor_data.page_url,
                         "page_title": visitor_data.page_title
@@ -4741,6 +4741,23 @@ async def track_visitor(visitor_data: VisitorData):
         logging.error(f"Error tracking visitor: {e}")
         # Don't fail the page load - tracking is non-critical
         return {"success": False, "message": str(e)}
+
+@api_router.get("/visitors/stats")
+async def get_public_visitor_stats():
+    """Public compact visitor counters for the website footer."""
+    if visitors_collection is None:
+        return {"total": 0, "live": 0}
+
+    try:
+        total = await visitors_collection.count_documents({})
+        five_minutes_ago = (datetime.now(IST) - timedelta(minutes=5)).isoformat()
+        live = await visitors_collection.count_documents({
+            "last_seen": {"$gte": five_minutes_ago}
+        })
+        return {"total": total, "live": live}
+    except Exception as e:
+        logging.error(f"Error getting public visitor stats: {e}")
+        return {"total": 0, "live": 0}
 
 @api_router.get("/admin/visitors/dashboard")
 async def get_visitors_dashboard(_: bool = Depends(verify_admin_token)):

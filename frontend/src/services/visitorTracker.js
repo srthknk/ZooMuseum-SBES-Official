@@ -251,8 +251,13 @@ export function initializeVisitorTracking() {
       trackVisitor();
     }
     
+    const heartbeatId = window.setInterval(() => {
+      if (!document.hidden) trackVisitor();
+    }, 30000);
+
     // Cleanup
     return () => {
+      window.clearInterval(heartbeatId);
       document.removeEventListener('click', trackUserAction);
       document.removeEventListener('change', trackUserAction);
       document.removeEventListener('submit', trackUserAction);
