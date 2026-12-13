@@ -2306,42 +2306,37 @@ const AdminPanel = () => {
   }
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gradient-to-br from-purple-50 to-blue-50'}`}>
+    <div className={`admin-shell min-h-screen ${isDark ? 'admin-shell-dark bg-gray-900' : 'bg-gradient-to-br from-purple-50 to-blue-50'}`}>
       <header 
-        className={`shadow-lg border-b-4 sticky top-0 z-40`}
+        className="admin-topbar sticky top-0 z-40"
         style={{
-          background: `linear-gradient(to right, ${siteSettings?.primary_color || '#7c3aed'}, ${siteSettings?.secondary_color || '#3b82f6'})`,
-          borderBottomColor: siteSettings?.primary_color || '#7c3aed'
+          '--admin-accent': siteSettings?.primary_color || '#277451',
+          fontFamily: siteSettings?.font_family || 'Poppins, system-ui, sans-serif'
         }}
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
+        <div className="admin-topbar-inner max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex justify-between items-center">
-            <h1 
-              className="text-lg sm:text-2xl font-bold text-white"
-              style={{
-                fontFamily: siteSettings?.font_family || 'Poppins, system-ui, sans-serif'
-              }}
-            >
-              <i className="fa-solid fa-user-tie"></i> Admin Panel
-            </h1>
+            <div className="admin-brand">
+              <span className="admin-brand-mark"><i className="fa-solid fa-leaf"></i></span>
+              <div>
+                <h1>Collection console</h1>
+                <p>ZooMuseum <span>·</span> Administration</p>
+              </div>
+            </div>
             <div className="flex gap-2 sm:gap-3 items-center">
               <button
                 onClick={toggleTheme}
-                className={`px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all`}
+                className="admin-action-button px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all"
+                aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
                 style={{
-                  backgroundColor: isDark ? '#374151' : 'rgba(255, 255, 255, 0.9)',
-                  color: isDark ? siteSettings?.secondary_color || '#fbbf24' : siteSettings?.primary_color || '#7c3aed'
+                  '--admin-accent': siteSettings?.primary_color || '#277451'
                 }}
               >
                 <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`}></i>
               </button>
               <button
                 onClick={() => navigate('/')}
-                className={`px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all hidden sm:flex items-center gap-1`}
-                style={{
-                  backgroundColor: isDark ? '#374151' : 'rgba(255, 255, 255, 0.9)',
-                  color: isDark ? 'white' : siteSettings?.primary_color || '#7c3aed'
-                }}
+                className="admin-action-button px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all hidden sm:flex items-center gap-1"
               >
                 <i className="fa-solid fa-house"></i> <span>Home</span>
               </button>
@@ -2351,10 +2346,7 @@ const AdminPanel = () => {
                   showToast('Logged Out Successfully', 'success', 2500);
                   navigate('/');
                 }}
-                className="text-white px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all flex items-center gap-1 hover:opacity-90"
-                style={{
-                  backgroundColor: '#dc2626'
-                }}
+                className="admin-logout-button text-white px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition-all flex items-center gap-1 hover:opacity-90"
               >
                 <i className="fa-solid fa-arrow-right-from-bracket"></i> <span className="hidden sm:inline">Logout</span>
               </button>
@@ -2486,15 +2478,15 @@ const AdminPanel = () => {
         }
       `}</style>
       
-      <div className={`${isDark ? 'bg-gray-800' : 'bg-white'} border-b ${isDark ? 'border-gray-700' : 'border-gray-200'} sticky top-16 z-40 overflow-x-auto overflow-y-hidden admin-nav-scroll`}>
-        <div className="px-4 sm:px-6 relative min-w-full">
+      <div className={`admin-navigation ${isDark ? 'bg-gray-800' : 'bg-white'} border-b ${isDark ? 'border-gray-700' : 'border-gray-200'} sticky z-40 admin-nav-scroll`}>
+        <div className="admin-navigation-inner px-4 sm:px-6 relative min-w-full">
           {/* Organism Management Horizontal Bar */}
-          <div className="flex items-center justify-between py-3 gap-2 sm:gap-4">
+          <div className="admin-navigation-row flex items-center justify-between py-3 gap-2 sm:gap-4">
             {/* Left: Organism Management Buttons - Scrollable on Mobile */}
-            <div className="flex items-center gap-1 sm:gap-2">
+            <div className="admin-primary-nav-scroll flex items-center gap-1 sm:gap-2">
               <button
                 onClick={() => setActiveView('payments')}
-                className={`px-3 sm:px-4 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-all relative flex-shrink-0 ${activeView === 'payments' 
+                className={`admin-primary-nav-btn px-3 sm:px-4 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-all relative flex-shrink-0 ${activeView === 'payments'
                   ? `${isDark ? 'bg-green-600 text-white' : 'bg-green-200 text-green-900'}` 
                   : `${isDark ? 'text-gray-300 hover:bg-gray-700' : 'text-gray-700 hover:bg-gray-100'}`}`}
               >
@@ -2509,7 +2501,7 @@ const AdminPanel = () => {
               </button>
               <button
                 onClick={() => setActiveView('manage')}
-                className={`px-3 sm:px-4 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-all flex-shrink-0 ${activeView === 'manage' 
+                className={`admin-primary-nav-btn px-3 sm:px-4 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-all flex-shrink-0 ${activeView === 'manage'
                   ? `${isDark ? 'bg-purple-600 text-white' : 'bg-purple-200 text-purple-900'}` 
                   : `${isDark ? 'text-gray-300 hover:bg-gray-700' : 'text-gray-700 hover:bg-gray-100'}`}`}
               >
@@ -2517,7 +2509,7 @@ const AdminPanel = () => {
               </button>
               <button
                 onClick={() => setActiveView('add')}
-                className={`px-3 sm:px-4 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-all flex-shrink-0 ${activeView === 'add' 
+                className={`admin-primary-nav-btn px-3 sm:px-4 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-all flex-shrink-0 ${activeView === 'add'
                   ? `${isDark ? 'bg-purple-600 text-white' : 'bg-purple-200 text-purple-900'}` 
                   : `${isDark ? 'text-gray-300 hover:bg-gray-700' : 'text-gray-700 hover:bg-gray-100'}`}`}
               >
@@ -2525,7 +2517,7 @@ const AdminPanel = () => {
               </button>
               <button
                 onClick={() => setActiveView('print')}
-                className={`px-3 sm:px-4 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-all flex-shrink-0 ${activeView === 'print' 
+                className={`admin-primary-nav-btn px-3 sm:px-4 py-2 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap transition-all flex-shrink-0 ${activeView === 'print'
                   ? `${isDark ? 'bg-purple-600 text-white' : 'bg-purple-200 text-purple-900'}` 
                   : `${isDark ? 'text-gray-300 hover:bg-gray-700' : 'text-gray-700 hover:bg-gray-100'}`}`}
               >
@@ -2534,10 +2526,10 @@ const AdminPanel = () => {
             </div>
 
             {/* Right: Hamburger Button */}
-            <div className="relative ml-auto">
+            <div className="admin-navigation-menu relative ml-auto">
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className={`px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-all duration-200 hamburger-btn-top ${
+                className={`admin-menu-trigger px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-all duration-200 hamburger-btn-top ${
                   isDark
                     ? 'bg-gray-700 hover:bg-gray-600 text-white'
                     : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
@@ -2548,7 +2540,7 @@ const AdminPanel = () => {
 
               {/* Dropdown Menu */}
               {mobileMenuOpen && (
-                <div className={`hamburger-menu menu-open ${isDark ? 'bg-gray-700 border border-gray-600' : 'bg-white border border-gray-200'}`}>
+                <div className={`admin-menu-popover hamburger-menu menu-open ${isDark ? 'bg-gray-700 border border-gray-600' : 'bg-white border border-gray-200'}`}>
                   {/* Close Button at Top */}
                   <div className={`px-4 py-2 border-b flex justify-between items-center ${isDark ? 'border-gray-600' : 'border-gray-200'}`}>
                     <span className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>Menu</span>
@@ -2651,7 +2643,7 @@ const AdminPanel = () => {
       </div>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-6 sm:py-8">
+      <main className="admin-main max-w-7xl mx-auto px-3 sm:px-4 py-6 sm:py-8">
         {activeView === 'dashboard' && (
           <DashboardView organisms={organisms} isDark={isDark} />
         )}
@@ -3117,46 +3109,80 @@ const SuggestedOrganismsTab = ({ token, isDark, onApprovalSuccess }) => {
 };
 const DashboardView = ({ organisms, isDark }) => {
   return (
-    <div>
-      <h2 className={`text-2xl sm:text-3xl font-semibold mb-6 ${isDark ? 'text-white' : 'text-gray-800'}`}>
-        <i className="fa-solid fa-chart-simple mr-2"></i>
-        Dashboard
-      </h2>
-      
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8">
-        <div className={`p-6 rounded-lg transition-all ${isDark ? 'bg-green-900 border border-green-700' : 'bg-green-100'} hover:shadow-lg`}>
-          <h3 className={`text-lg sm:text-xl font-semibold mb-2 ${isDark ? 'text-green-300' : 'text-green-800'}`}>Total Organisms</h3>
-          <p className={`text-3xl sm:text-4xl font-bold ${isDark ? 'text-green-400' : 'text-green-600'}`}>{organisms.length}</p>
+    <section className={`admin-dashboard ${isDark ? 'admin-dashboard-dark' : ''}`}>
+      <header className="admin-dashboard-heading">
+        <div>
+          <p className="admin-eyebrow"><span></span> COLLECTION OVERVIEW</p>
+          <h2>Your collection, at a glance.</h2>
+          <p className="admin-dashboard-intro">A considered view of the specimens and records in your museum.</p>
         </div>
-        <div className={`p-6 rounded-lg transition-all ${isDark ? 'bg-blue-900 border border-blue-700' : 'bg-blue-100'} hover:shadow-lg`}>
-          <h3 className={`text-lg sm:text-xl font-semibold mb-2 ${isDark ? 'text-blue-300' : 'text-blue-800'}`}>With Images</h3>
-          <p className={`text-3xl sm:text-4xl font-bold ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>
+        <div className="admin-dashboard-context">
+          <i className="fa-solid fa-leaf"></i>
+          <span>ZooMuseum collection</span>
+        </div>
+      </header>
+
+      <div className="admin-stat-grid">
+        <article className="admin-stat-card admin-stat-green">
+          <div className="admin-stat-topline">
+            <span className="admin-stat-label">Total organisms</span>
+            <span className="admin-stat-icon"><i className="fa-solid fa-dna"></i></span>
+          </div>
+          <p className="admin-stat-value">{organisms.length}</p>
+          <p className="admin-stat-caption">Specimens in your collection</p>
+        </article>
+        <article className="admin-stat-card admin-stat-blue">
+          <div className="admin-stat-topline">
+            <span className="admin-stat-label">With images</span>
+            <span className="admin-stat-icon"><i className="fa-regular fa-image"></i></span>
+          </div>
+          <p className="admin-stat-value">
             {organisms.filter(org => org.images && org.images.length > 0).length}
           </p>
-        </div>
-        <div className={`p-6 rounded-lg transition-all ${isDark ? 'bg-purple-900 border border-purple-700' : 'bg-purple-100'} hover:shadow-lg`}>
-          <h3 className={`text-lg sm:text-xl font-semibold mb-2 ${isDark ? 'text-purple-300' : 'text-purple-800'}`}>QR Codes</h3>
-          <p className={`text-3xl sm:text-4xl font-bold ${isDark ? 'text-purple-400' : 'text-purple-600'}`}>{organisms.length}</p>
-        </div>
+          <p className="admin-stat-caption">Visually documented records</p>
+        </article>
+        <article className="admin-stat-card admin-stat-amber">
+          <div className="admin-stat-topline">
+            <span className="admin-stat-label">QR codes</span>
+            <span className="admin-stat-icon"><i className="fa-solid fa-qrcode"></i></span>
+          </div>
+          <p className="admin-stat-value">{organisms.length}</p>
+          <p className="admin-stat-caption">Ready for an in-person visit</p>
+        </article>
       </div>
-      
-      <div className="mt-8">
-        <h3 className={`text-xl sm:text-2xl font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-800'}`}>Recent Organisms</h3>
-        <div className="space-y-3">
-          {organisms.slice(0, 5).map((organism) => (
-            <div key={organism.id} className={`flex items-center justify-between p-3 sm:p-4 rounded-lg transition-all ${isDark ? 'bg-gray-800 border border-gray-700 hover:border-purple-500' : 'bg-gray-50 hover:bg-gray-100 border border-gray-200'}`}>
-              <div className="flex-1 min-w-0">
-                <h4 className={`font-semibold truncate ${isDark ? 'text-white' : 'text-gray-800'}`}>{capitalizeOrganismName(organism.name)}</h4>
-                <p className={`text-xs sm:text-sm italic truncate ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{organism.scientific_name}</p>
+
+      <section className="admin-recent-card">
+        <div className="admin-section-heading">
+          <div>
+            <p className="admin-eyebrow">RECENTLY ADDED</p>
+            <h3>Latest specimens</h3>
+          </div>
+          <span className="admin-record-count">{organisms.length} records</span>
+        </div>
+        {organisms.length > 0 ? (
+          <div className="admin-recent-list">
+            {organisms.slice(0, 5).map((organism) => (
+              <div key={organism.id} className="admin-recent-row">
+                <span className="admin-organism-mark"><i className="fa-solid fa-leaf"></i></span>
+                <div className="admin-organism-name">
+                  <h4>{capitalizeOrganismName(organism.name)}</h4>
+                  <p>{organism.scientific_name}</p>
+                </div>
+                <span className="admin-organism-kingdom">
+                  {organism.classification?.kingdom || 'Unknown'}
+                </span>
               </div>
-              <span className={`text-xs sm:text-sm ml-2 whitespace-nowrap ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                {organism.classification?.kingdom || 'Unknown'}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+            ))}
+          </div>
+        ) : (
+          <div className="admin-empty-collection">
+            <span><i className="fa-solid fa-seedling"></i></span>
+            <p>Your collection is ready to grow.</p>
+            <small>Add a specimen to see it here.</small>
+          </div>
+        )}
+      </section>
+    </section>
   );
 };
 
