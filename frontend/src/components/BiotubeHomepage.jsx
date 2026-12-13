@@ -331,7 +331,7 @@ const BiotubeHomepage = ({ isDark }) => {
       <div className="biotube-video-listing max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-12">
         {loading ? (
           <div className="biotube-empty-state text-center py-12">
-            <div className="biotube-loading-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></div>
+            <div className="biotube-loading-mark"><img className="site-logo-image" src="/favicon.png" alt="" /></div>
             <p>Finding something fascinating...</p>
           </div>
         ) : filteredVideos.length === 0 ? (

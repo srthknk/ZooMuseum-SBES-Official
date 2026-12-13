@@ -14,6 +14,7 @@ import AboutUs from './components/AboutUs';
 import BlogHomepage from './components/BlogHomepage';
 import BlogDetailPage from './components/BlogDetailPage';
 import PrivacyPolicy from './components/PrivacyPolicy';
+import VersionNotes from './components/VersionNotes';
 import BlogAdminPanel from './components/BlogAdminPanel';
 import PersonalizationAdminPanel from './components/PersonalizationAdminPanel';
 import AdminUsersAdminPanel from './components/AdminUsersAdminPanel';
@@ -163,12 +164,38 @@ const Homepage = () => {
   const [loginLoading, setLoginLoading] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const navigate = useNavigate();
+  const lastSurpriseId = React.useRef(null);
   const { login } = React.useContext(AdminContext);
   const { isDark, toggleTheme } = React.useContext(ThemeContext);
   const { siteSettings } = React.useContext(SiteContext);
   const featuredOrganisms = organisms
     .filter((organism) => !organism.name?.toLowerCase().includes('eagle'))
     .slice(0, 3);
+  const daySeed = Math.floor(Date.now() / 86400000);
+  const specimenOfTheDay = organisms.length
+    ? organisms[daySeed % organisms.length]
+    : null;
+  const quizOrganisms = organisms.filter((organism) => organism.name && organism.scientific_name);
+  const quizSpecimen = quizOrganisms.length
+    ? (quizOrganisms.includes(specimenOfTheDay)
+      ? specimenOfTheDay
+      : quizOrganisms[daySeed % quizOrganisms.length])
+    : null;
+  const quizOptions = quizSpecimen
+    ? quizOrganisms
+      .slice(quizOrganisms.indexOf(quizSpecimen))
+      .concat(quizOrganisms.slice(0, quizOrganisms.indexOf(quizSpecimen)))
+      .slice(0, 3)
+      .sort((first, second) => (
+        (quizOrganisms.indexOf(first) + daySeed) % 3 -
+        (quizOrganisms.indexOf(second) + daySeed) % 3
+      ))
+    : [];
+  const [selectedQuizAnswer, setSelectedQuizAnswer] = useState(null);
+
+  useEffect(() => {
+    setSelectedQuizAnswer(null);
+  }, [daySeed]);
 
   useEffect(() => {
     fetchOrganisms();
@@ -287,6 +314,15 @@ const Homepage = () => {
     }
   };
 
+  const handleSurpriseMe = () => {
+    if (!organisms.length) return;
+    const alternatives = organisms.filter((organism) => organism.id !== lastSurpriseId.current);
+    const choices = alternatives.length ? alternatives : organisms;
+    const organism = choices[Math.floor(Math.random() * choices.length)];
+    lastSurpriseId.current = organism.id;
+    navigate(`/organism/${organism.id}`);
+  };
+
   const handleSearch = async (e) => {
     e.preventDefault();
     if (!searchTerm.trim()) {
@@ -358,7 +394,7 @@ const Homepage = () => {
       <div className={`zoo-loading-screen ${isDark ? 'zoo-loading-dark' : 'zoo-loading-light'}`} role="status" aria-live="polite">
         <div className="zoo-loading-card">
           <div className="zoo-loading-brand">
-            <span className="zoo-loading-brand-icon"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+            <span className="zoo-loading-brand-icon"><img className="site-logo-image" src="/favicon.png" alt="" /></span>
             <span>
               <strong>ZooMuseum</strong>
               <small>INTERACTIVE BIOLOGY MUSEUM</small>
@@ -402,7 +438,7 @@ const Homepage = () => {
         <div className="home-header-inner max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex justify-between items-center gap-3">
             <div className="home-brand">
-              <span className="home-brand-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+              <span className="home-brand-mark"><img className="site-logo-image" src="/favicon.png" alt="" /></span>
               <div>
                 <strong>
                 {siteSettings?.website_name || 'ZooMuseum'}
@@ -556,9 +592,20 @@ const Homepage = () => {
               <h2>Every species has a story.</h2>
               <p>Meet a few of the extraordinary organisms waiting to be discovered.</p>
             </div>
-            <button className="home-browse-link" onClick={() => navigate('/organisms')}>
-              Browse all specimens <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
-            </button>
+            <div className="home-discovery-actions">
+              <button className="home-browse-link" onClick={() => navigate('/organisms')}>
+                Browse all specimens <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                className="home-surprise-link"
+                onClick={handleSurpriseMe}
+                disabled={!organisms.length}
+              >
+                <i className="fa-solid fa-shuffle" aria-hidden="true"></i>
+                Surprise me
+              </button>
+            </div>
           </div>
 
           {featuredOrganisms.length > 0 ? (
@@ -594,6 +641,70 @@ const Homepage = () => {
             <div className="home-empty-collection">
               <i className="fa-solid fa-leaf" aria-hidden="true"></i>
               <p>The collection is getting ready for its next discovery.</p>
+            </div>
+          )}
+
+          {specimenOfTheDay && (
+            <div className="home-interactive-grid">
+              <article className="home-daily-specimen">
+                <div className="home-daily-image">
+                  {specimenOfTheDay.images?.[0] ? (
+                    <img src={specimenOfTheDay.images[0]} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <i className="fa-solid fa-leaf" aria-hidden="true"></i>
+                  )}
+                </div>
+                <div className="home-daily-copy">
+                  <p className="home-section-eyebrow"><i className="fa-solid fa-sun" aria-hidden="true"></i> SPECIMEN OF THE DAY</p>
+                  <h3>{capitalizeOrganismName(specimenOfTheDay.name)}</h3>
+                  {specimenOfTheDay.scientific_name && <p className="home-daily-scientific">{specimenOfTheDay.scientific_name}</p>}
+                  <p className="home-daily-fact">
+                    {(specimenOfTheDay.description || specimenOfTheDay.morphology || specimenOfTheDay.physiology || 'A fascinating member of our collection.')
+                      .replace(/\s+/g, ' ')
+                      .slice(0, 150)}
+                    {(specimenOfTheDay.description || specimenOfTheDay.morphology || specimenOfTheDay.physiology || '').length > 150 ? '…' : ''}
+                  </p>
+                  <button type="button" onClick={() => navigate(`/organism/${specimenOfTheDay.id}`)}>
+                    Meet this specimen <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </article>
+
+              <article className="home-quick-quiz">
+                <p className="home-section-eyebrow"><i className="fa-solid fa-circle-question" aria-hidden="true"></i> QUICK BIOLOGY QUIZ</p>
+                {quizSpecimen && quizOptions.length >= 3 ? (
+                  <>
+                    <h3>What is the scientific name of {capitalizeOrganismName(quizSpecimen.name)}?</h3>
+                    <div className="home-quiz-options">
+                      {quizOptions.map((option) => {
+                        const isSelected = selectedQuizAnswer === option.id;
+                        const isCorrect = option.id === quizSpecimen.id;
+                        return (
+                          <button
+                            type="button"
+                            key={option.id}
+                            className={`home-quiz-option ${isSelected ? (isCorrect ? 'is-correct' : 'is-incorrect') : ''}`}
+                            onClick={() => setSelectedQuizAnswer(option.id)}
+                            aria-pressed={isSelected}
+                          >
+                            {option.scientific_name}
+                            {isSelected && <i className={`fa-solid ${isCorrect ? 'fa-check' : 'fa-xmark'}`} aria-hidden="true"></i>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {selectedQuizAnswer && (
+                      <p className={`home-quiz-feedback ${selectedQuizAnswer === quizSpecimen.id ? 'is-correct' : 'is-incorrect'}`} role="status">
+                        {selectedQuizAnswer === quizSpecimen.id
+                          ? 'That’s right! Great naturalist work.'
+                          : `Not quite — it’s ${quizSpecimen.scientific_name}.`}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="home-quiz-unavailable">Add a few more identified specimens to unlock the quiz.</p>
+                )}
+              </article>
             </div>
           )}
 
@@ -677,7 +788,7 @@ const Homepage = () => {
             } flex flex-col`}
           >
             <div className="home-sidebar-header">
-              <span className="home-sidebar-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+              <span className="home-sidebar-mark"><img className="site-logo-image" src="/favicon.png" alt="" /></span>
               <div className="home-sidebar-heading">
                 <strong>{siteSettings?.website_name || 'ZooMuseum'}</strong>
                 <small>Explore and learn</small>
@@ -758,13 +869,25 @@ const Homepage = () => {
                 <li className="menu-item">
                   <button
                     onClick={() => {
+                      navigate('/versions');
+                      setShowMenu(false);
+                    }}
+                    className="home-sidebar-link menu-text w-full text-left py-3 px-4 rounded-lg transition-all duration-300 flex items-center gap-3 text-lg"
+                  >
+                    <i className="fa-solid fa-clock-rotate-left"></i>
+                    <span>Version Notes</span>
+                  </button>
+                </li>
+                <li className="menu-item">
+                  <button
+                    onClick={() => {
                       navigate('/blogs');
                       setShowMenu(false);
                     }}
                     className="home-sidebar-link menu-text w-full text-left py-3 px-4 rounded-lg transition-all duration-300 flex items-center gap-3 text-lg"
                   >
                     <i className="fa-solid fa-book"></i>
-                    <span>Blog</span>
+                    <span>BioJournal</span>
                   </button>
                 </li>
                 <li className="menu-item">
@@ -920,8 +1043,8 @@ const Homepage = () => {
         <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center justify-center gap-3 md:justify-start">
-              <span className="grid h-11 w-11 place-items-center rounded-2xl border border-green-400/20 bg-green-500/10 text-lg text-green-400">
-                <i className="fa-solid fa-leaf" aria-hidden="true"></i>
+              <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-2xl border border-green-400/20 bg-green-500/10">
+                <img className="site-logo-image" src="/favicon.png" alt="" />
               </span>
               <div>
                 <p className="text-sm font-bold tracking-wide">{siteSettings?.website_name || 'BioMuseum'}</p>
@@ -1275,7 +1398,7 @@ const OrganismDetail = () => {
       <div className={`zoo-loading-screen ${isDark ? 'zoo-loading-dark' : 'zoo-loading-light'}`} role="status" aria-live="polite">
         <div className="zoo-loading-card">
           <div className="zoo-loading-brand">
-            <span className="zoo-loading-brand-icon"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+            <span className="zoo-loading-brand-icon"><img className="site-logo-image" src="/favicon.png" alt="" /></span>
             <span><strong>{siteSettings?.website_name || 'ZooMuseum'}</strong><small>SPECIMEN FIELD GUIDE</small></span>
           </div>
           <div className="zoo-loading-scene" aria-hidden="true">
@@ -1356,7 +1479,7 @@ const OrganismDetail = () => {
                 fontFamily: siteSettings?.font_family || 'Poppins, system-ui, sans-serif'
               }}
             >
-              <span className="organism-detail-brand-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+              <span className="organism-detail-brand-mark"><img className="site-logo-image" src="/favicon.png" alt="" /></span>
               {siteSettings?.website_name || 'ZooMuseum'}
             </h1>
             <div className="flex gap-2 sm:gap-3 items-center">
@@ -2361,7 +2484,7 @@ const AdminPanel = () => {
         <div className="admin-topbar-inner max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex justify-between items-center">
             <div className="admin-brand">
-              <span className="admin-brand-mark"><i className="fa-solid fa-leaf"></i></span>
+              <span className="admin-brand-mark"><img className="site-logo-image" src="/favicon.png" alt="" /></span>
               <div>
                 <h1>Collection console</h1>
                 <p>ZooMuseum <span>·</span> Administration</p>
@@ -2629,7 +2752,7 @@ const AdminPanel = () => {
                       onClick={() => { setActiveView('blogs'); setMobileMenuOpen(false); }}
                       className={`w-full text-left px-3 py-2 rounded text-sm font-medium mb-1 transition-all ${activeView === 'blogs' ? (isDark ? 'bg-amber-600 text-white' : 'bg-amber-100 text-amber-900') : (isDark ? 'text-gray-300 hover:bg-gray-600' : 'text-gray-700 hover:bg-gray-100')}`}
                     >
-                      <i className="fa-solid fa-book mr-2"></i>Blogs
+                      <i className="fa-solid fa-book mr-2"></i>BioJournal
                     </button>
                     <button
                       onClick={() => { setActiveView('biotube'); setMobileMenuOpen(false); }}
@@ -5355,7 +5478,7 @@ const OrganismsPage = () => {
       <div className={`zoo-loading-screen ${isDark ? 'zoo-loading-dark' : 'zoo-loading-light'}`} role="status" aria-live="polite">
         <div className="zoo-loading-card">
           <div className="zoo-loading-brand">
-            <span className="zoo-loading-brand-icon"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+            <span className="zoo-loading-brand-icon"><img className="site-logo-image" src="/favicon.png" alt="" /></span>
             <span>
               <strong>{siteSettings?.website_name || 'BioMuseum'}</strong>
               <small>THE LIVING COLLECTION</small>
@@ -5396,7 +5519,7 @@ const OrganismsPage = () => {
               fontFamily: siteSettings?.font_family || 'Poppins, system-ui, sans-serif'
             }}
           >
-            <span className="organisms-brand-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+            <span className="organisms-brand-mark"><img className="site-logo-image" src="/favicon.png" alt="" /></span>
             <span>{siteSettings?.website_name || 'BioMuseum'}</span>
           </h1>
           <div className="flex gap-2 sm:gap-3 items-center">
@@ -5830,6 +5953,11 @@ const PrivacyPolicyWrapper = () => {
   return <PrivacyPolicy isDark={isDark} />;
 };
 
+const VersionNotesWrapper = () => {
+  const { isDark } = React.useContext(ThemeContext);
+  return <VersionNotes isDark={isDark} />;
+};
+
 // Maintenance Admin Panel Wrapper Component to access theme context
 const MaintenanceAdminPanelWrapper = () => {
   const { isDark } = React.useContext(ThemeContext);
@@ -5903,6 +6031,7 @@ function App() {
                       <Route path="/blogs" element={<BlogWrapper />} />
                       <Route path="/blog/:blogId" element={<BlogDetailWrapper />} />
                       <Route path="/privacypolicy" element={<PrivacyPolicyWrapper />} />
+                      <Route path="/versions" element={<VersionNotesWrapper />} />
                     </Routes>
                     <ChatbotRouteWrapper />
                   </BrowserRouter>

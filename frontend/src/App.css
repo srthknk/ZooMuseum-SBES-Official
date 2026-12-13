@@ -3909,6 +3909,13 @@ select option:checked {
     font-size: 18px;
 }
 
+.site-logo-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
 .home-brand strong,
 .home-brand small {
     display: block;
@@ -4447,6 +4454,51 @@ select option:checked {
     background: #ffffff;
 }
 
+.home-discovery-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.home-surprise-link {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 15px;
+    border: 1px solid rgba(22, 131, 74, 0.24);
+    border-radius: 13px;
+    color: #17653a;
+    background: #e7f5e9;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 750;
+    transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.home-surprise-link:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: #89c99b;
+    background: #d7efdc;
+}
+
+.home-surprise-link:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.home-discovery-dark .home-surprise-link {
+    border-color: #375341;
+    color: #a9e5b7;
+    background: #20382a;
+}
+
+.home-discovery-dark .home-surprise-link:hover:not(:disabled) {
+    background: #294834;
+}
+
 .home-discovery-dark .home-browse-link:hover {
     background: #20382a;
 }
@@ -4644,6 +4696,182 @@ select option:checked {
 
 .home-discovery-dark .home-collection-note button {
     color: #80d99c;
+}
+
+.home-interactive-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.home-daily-specimen,
+.home-quick-quiz {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid rgba(31, 82, 49, 0.12);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 10px 24px rgba(20, 62, 36, 0.05);
+}
+
+.home-discovery-dark .home-daily-specimen,
+.home-discovery-dark .home-quick-quiz {
+    border-color: #2d4233;
+    background: #19271e;
+}
+
+.home-daily-specimen {
+    display: grid;
+    grid-template-columns: minmax(120px, 34%) minmax(0, 1fr);
+}
+
+.home-daily-image {
+    display: grid;
+    min-height: 220px;
+    place-items: center;
+    overflow: hidden;
+    color: #16834a;
+    background: linear-gradient(145deg, #dcefe1, #f3f8e9);
+    font-size: 30px;
+}
+
+.home-daily-image img {
+    width: 100%;
+    height: 100%;
+    min-height: 220px;
+    object-fit: cover;
+}
+
+.home-daily-copy {
+    align-self: center;
+    padding: 22px;
+}
+
+.home-daily-copy .home-section-eyebrow,
+.home-quick-quiz .home-section-eyebrow {
+    margin-bottom: 9px;
+    font-size: 9px;
+}
+
+.home-daily-copy h3,
+.home-quick-quiz h3 {
+    margin: 0;
+    color: inherit;
+    font-size: clamp(17px, 2vw, 22px);
+    font-weight: 800;
+    line-height: 1.3;
+}
+
+.home-daily-scientific {
+    margin: 5px 0 0;
+    color: #16834a;
+    font-size: 12px;
+    font-style: italic;
+}
+
+.home-discovery-dark .home-daily-scientific {
+    color: #86d99e;
+}
+
+.home-daily-fact {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 12px 0;
+    color: var(--home-muted);
+    font-size: 12px;
+    line-height: 1.6;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.home-daily-copy > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    color: #16834a;
+    background: transparent;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.home-discovery-dark .home-daily-copy > button {
+    color: #86d99e;
+}
+
+.home-quick-quiz {
+    padding: 22px;
+}
+
+.home-quick-quiz h3 {
+    margin-bottom: 14px;
+    font-size: 16px;
+}
+
+.home-quiz-options {
+    display: grid;
+    gap: 8px;
+}
+
+.home-quiz-option {
+    display: flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border: 1px solid rgba(31, 82, 49, 0.13);
+    border-radius: 10px;
+    color: inherit;
+    background: rgba(243, 248, 244, 0.75);
+    cursor: pointer;
+    font-size: 11px;
+    font-style: italic;
+    text-align: left;
+    transition: border-color 150ms ease, background 150ms ease;
+}
+
+.home-discovery-dark .home-quiz-option {
+    border-color: #344a39;
+    background: #203127;
+}
+
+.home-quiz-option:hover,
+.home-quiz-option.is-correct {
+    border-color: #4caf6a;
+    background: rgba(74, 222, 128, 0.12);
+}
+
+.home-quiz-option.is-incorrect {
+    border-color: #ef8585;
+    background: rgba(248, 113, 113, 0.1);
+}
+
+.home-quiz-feedback,
+.home-quiz-unavailable {
+    margin: 12px 0 0;
+    color: var(--home-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.home-quiz-feedback.is-correct {
+    color: #16834a;
+}
+
+.home-discovery-dark .home-quiz-feedback.is-correct {
+    color: #86d99e;
+}
+
+.home-quiz-feedback.is-incorrect {
+    color: #c24141;
+}
+
+.home-discovery-dark .home-quiz-feedback.is-incorrect {
+    color: #fca5a5;
 }
 
 .home-empty-collection {
@@ -5055,6 +5283,10 @@ select option:checked {
         min-height: 42px;
     }
 
+    .home-discovery-actions {
+        width: 100%;
+    }
+
     .home-featured-grid {
         grid-template-columns: minmax(0, 1fr);
         gap: 14px;
@@ -5098,6 +5330,24 @@ select option:checked {
         align-items: flex-start;
         flex-direction: column;
         gap: 10px;
+    }
+
+    .home-interactive-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-daily-specimen {
+        grid-template-columns: minmax(90px, 30%) minmax(0, 1fr);
+    }
+
+    .home-daily-image,
+    .home-daily-image img {
+        min-height: 190px;
+    }
+
+    .home-daily-copy,
+    .home-quick-quiz {
+        padding: 16px;
     }
 }
 
@@ -6280,7 +6530,12 @@ select option:checked {
     font-size: 24px;
 }
 
-.blog-loading-mark i {
+.blog-loading-mark {
+    overflow: hidden;
+}
+
+.blog-loading-mark i,
+.blog-loading-mark img {
     animation: discovery-float 1.8s ease-in-out infinite;
 }
 
@@ -6563,7 +6818,12 @@ select option:checked {
     font-size: 24px;
 }
 
-.biotube-loading-mark i {
+.biotube-loading-mark {
+    overflow: hidden;
+}
+
+.biotube-loading-mark i,
+.biotube-loading-mark img {
     animation: discovery-float 1.8s ease-in-out infinite;
 }
 
@@ -8174,6 +8434,7 @@ select option:checked {
     color: var(--chat-accent);
     font-size: 11px;
     vertical-align: middle;
+    overflow: hidden;
 }
 
 .chatbot-message-text {

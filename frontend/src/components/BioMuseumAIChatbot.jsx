@@ -187,7 +187,7 @@ const BioMuseumAIChatbot = ({ isDark }) => {
                       : 'chatbot-message-bot'
                   }`}
                 >
-                  {message.type !== 'user' && <span className="chatbot-message-avatar"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>}
+                  {message.type !== 'user' && <span className="chatbot-message-avatar"><img className="site-logo-image" src="/favicon.png" alt="" /></span>}
                   <p className="chatbot-message-text text-xs sm:text-sm leading-relaxed break-words">{message.text}</p>
                   
                   {/* Organisms related to answer */}

@@ -155,7 +155,7 @@ const BlogHomepage = ({ isDark }) => {
       <div className="blog-listing-section max-w-7xl mx-auto px-3 sm:px-4 md:px-6 pb-8 sm:pb-12">
         {loading ? (
           <div className="blog-empty-state text-center py-8 sm:py-12">
-            <div className="blog-loading-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></div>
+            <div className="blog-loading-mark"><img className="site-logo-image" src="/favicon.png" alt="" /></div>
             <p className="mt-3 sm:mt-4 text-base sm:text-lg">Gathering stories...</p>
           </div>
         ) : filteredBlogs.length === 0 ? (

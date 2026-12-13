@@ -62,7 +62,7 @@ const AboutUs = ({ isDark }) => {
         <div className="about-header-inner max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex justify-between items-center">
             <div className="about-brand">
-              <span className="about-brand-mark"><i className="fa-solid fa-leaf" aria-hidden="true"></i></span>
+              <span className="about-brand-mark"><img className="site-logo-image" src="/favicon.png" alt="" /></span>
               <div>
                 <strong>{siteSettings?.website_name || 'BioMuseum'}</strong>
                 <small>Life, documented</small>
