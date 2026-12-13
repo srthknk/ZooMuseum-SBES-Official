@@ -1,11 +1,14 @@
 .version-notes-page {
   min-height: 100vh;
-  padding: 0 22px 40px;
+  padding: 0 max(22px, env(safe-area-inset-right)) 40px max(22px, env(safe-area-inset-left));
+  overflow-x: clip;
   color: #173c2a;
   background:
     radial-gradient(ellipse at 10% 12%, rgba(134, 239, 172, 0.18), transparent 30%),
     #f4f8f3;
   font-family: Poppins, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .version-notes-header,
@@ -36,6 +39,7 @@
 }
 
 .version-notes-back {
+  min-height: 42px;
   padding: 10px 14px;
   color: #245c3a;
   background: #e6f2e7;
@@ -46,6 +50,12 @@
 .version-notes-back:hover {
   transform: translateX(-2px);
   background: #d7ead9;
+}
+
+.version-notes-back:focus-visible,
+.version-notes-footer button:focus-visible {
+  outline: 3px solid #78bd86;
+  outline-offset: 3px;
 }
 
 .version-notes-current {
@@ -278,7 +288,7 @@
   position: absolute;
   top: 35px;
   bottom: 35px;
-  left: 28px;
+  left: 43px;
   width: 2px;
   background: linear-gradient(#9cd9a8, #dceade);
   content: "";
@@ -299,6 +309,10 @@
   animation: version-note-enter 500ms ease-out both;
   animation-delay: calc(var(--note-index, 0) * 35ms);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.version-note-rail {
+  display: none;
 }
 
 .version-note-card:nth-child(2) { --note-index: 1; }
@@ -322,6 +336,8 @@
 .version-note-icon {
   z-index: 1;
   display: grid;
+  grid-column: 1;
+  grid-row: 1;
   width: 54px;
   height: 54px;
   place-items: center;
@@ -360,6 +376,12 @@
   text-transform: uppercase;
 }
 
+.version-note-content {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
 .version-note-content h3 {
   margin: 0;
   color: #1c3e2a;
@@ -386,6 +408,9 @@
 }
 
 .version-note-highlights li {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   padding: 5px 8px;
   border: 1px solid #e2eee3;
   border-radius: 999px;
@@ -397,6 +422,8 @@
 }
 
 .version-note-number {
+  grid-column: 3;
+  grid-row: 1;
   color: #d9e7da;
   font-size: 30px;
   font-weight: 850;
@@ -490,6 +517,7 @@
 
 .version-notes-footer button {
   display: inline-flex;
+  min-height: 42px;
   align-items: center;
   gap: 8px;
   padding: 10px 13px;
@@ -665,6 +693,27 @@
   color: #b8c8ba;
 }
 
+@media (max-width: 900px) {
+  .version-notes-purpose-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .version-note-card {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding-right: 17px;
+  }
+
+  .version-note-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .version-note-content p {
+    font-size: 12px;
+  }
+}
+
 @keyframes version-note-enter {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
@@ -672,27 +721,33 @@
 
 @media (max-width: 640px) {
   .version-notes-page {
-    padding: 0 14px 28px;
+    padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   }
 
   .version-notes-header {
-    min-height: 68px;
+    min-height: 64px;
+    gap: 8px;
   }
 
   .version-notes-back {
-    padding: 9px 11px;
+    min-height: 40px;
+    gap: 7px;
+    padding: 8px 10px;
     font-size: 10px;
   }
 
   .version-notes-current {
-    padding: 8px 9px;
+    gap: 6px;
+    padding: 8px;
     font-size: 8px;
+    letter-spacing: 0.035em;
   }
 
   .version-notes-hero {
     margin-bottom: 48px;
-    padding: 30px 23px;
-    border-radius: 22px;
+    padding: clamp(24px, 7vw, 30px) clamp(18px, 6vw, 23px);
+    border-radius: 20px;
+    box-shadow: 0 14px 36px rgba(20, 62, 36, 0.16);
   }
 
   .version-notes-purpose {
@@ -702,6 +757,7 @@
 
   .version-notes-purpose-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
   .version-notes-purpose-grid article {
@@ -739,18 +795,21 @@
   }
 
   .version-notes-list::before {
-    left: 21px;
+    left: 34px;
   }
 
   .version-note-card {
     grid-template-columns: 42px minmax(0, 1fr);
-    gap: 12px;
+    align-items: start;
+    gap: 10px;
     min-height: 0;
-    padding: 15px 13px;
-    border-radius: 15px;
+    padding: 15px 12px;
+    border-radius: 14px;
   }
 
   .version-note-icon {
+    grid-column: 1;
+    grid-row: 1;
     width: 42px;
     height: 42px;
     border-width: 3px;
@@ -762,12 +821,45 @@
     display: none;
   }
 
+  .version-note-content {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
   .version-note-content h3 {
     font-size: 14px;
+    line-height: 1.4;
   }
 
   .version-note-content p {
-    font-size: 11px;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  .version-note-meta {
+    gap: 6px;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+
+  .version-note-badge {
+    padding: 4px 6px;
+    font-size: 7px;
+  }
+
+  .version-note-highlights {
+    gap: 5px;
+    margin-top: 9px;
+  }
+
+  .version-note-highlights li {
+    font-size: 9px;
+    padding: 5px 7px;
+  }
+
+  .version-notes-section-heading {
+    margin-bottom: 20px;
   }
 
   .version-notes-footer {
@@ -783,6 +875,56 @@
   .version-notes-footer button {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .version-notes-page {
+    padding-right: max(11px, env(safe-area-inset-right));
+    padding-left: max(11px, env(safe-area-inset-left));
+  }
+
+  .version-notes-back {
+    font-size: 9px;
+  }
+
+  .version-notes-current {
+    font-size: 7px;
+  }
+
+  .version-note-card {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 9px;
+    padding: 13px 10px;
+  }
+
+  .version-notes-list::before {
+    left: 28px;
+  }
+
+  .version-note-icon {
+    grid-column: 1;
+    grid-row: 1;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+
+  .version-note-content h3 {
+    font-size: 13px;
+  }
+
+  .version-notes-facts > div {
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+}
+
+@media (hover: none) {
+  .version-note-card:hover {
+    transform: none;
+    box-shadow: 0 8px 26px rgba(20, 62, 36, 0.045);
   }
 }
 
