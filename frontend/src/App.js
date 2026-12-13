@@ -35,7 +35,6 @@ const BACKEND_URL = (() => {
   // IMPORTANT: During development, always use localhost:8000
   // Check if this is development (not built)
   if (process.env.NODE_ENV === 'development') {
-    // console.log('Development mode - Using backend at http://localhost:8000');
     return 'http://localhost:8000';
   }
   
@@ -59,7 +58,6 @@ const BACKEND_URL = (() => {
 })();
 
 const API = `${BACKEND_URL}/api`;
-// console.log('API Base URL:', API);
 
 // Configure axios with longer timeout
 axios.defaults.timeout = 30000; // 30 seconds for long operations
@@ -163,15 +161,12 @@ const Homepage = () => {
   // Apply custom colors and fonts from siteSettings
   useEffect(() => {
     if (!siteSettings || Object.keys(siteSettings).length === 0) {
-      // console.log('⏳ Waiting for siteSettings to load...');
       return;
     }
 
-    // console.log('🎨 Applying custom colors and fonts:', siteSettings);
 
     // Load Google Fonts if font_url is provided
     if (siteSettings.font_url) {
-      // console.log('📝 Loading font from URL:', siteSettings.font_url);
       let fontLink = document.querySelector('link[data-custom-font="true"]');
       if (fontLink) {
         fontLink.href = siteSettings.font_url;
@@ -181,7 +176,6 @@ const Homepage = () => {
         link.rel = 'stylesheet';
         link.setAttribute('data-custom-font', 'true');
         link.onerror = () => console.error('❌ Failed to load font');
-        // link.onload = () => console.log('✅ Font loaded successfully');
         document.head.appendChild(link);
       }
     }
@@ -191,7 +185,6 @@ const Homepage = () => {
     const secondaryColor = siteSettings.secondary_color || '#3b82f6';
     const fontFamily = siteSettings.font_family ? `"${siteSettings.font_family}", system-ui, sans-serif` : 'Poppins, system-ui, sans-serif';
 
-    // console.log('🎯 Colors:', { primaryColor, secondaryColor, fontFamily });
 
     const styleId = 'custom-theme-styles';
     let styleElement = document.getElementById(styleId);
@@ -223,7 +216,6 @@ const Homepage = () => {
     document.documentElement.style.setProperty('--secondary-color', secondaryColor, 'important');
     document.documentElement.style.setProperty('--custom-font-family', fontFamily, 'important');
     
-    // console.log('✅ Styles applied successfully');
   }, [siteSettings]);
 
   const fetchOrganisms = async () => {
@@ -2295,9 +2287,7 @@ const AdminPanel = () => {
   };
 
   const handleApprovalSuccess = (approvedData) => {
-    // console.log('🔄 handleApprovalSuccess called with:', approvedData);
     setApprovedOrganismData(approvedData);
-    // console.log('✅ State updated, switching to add view...');
     setActiveView('add');
   };
 
@@ -2849,8 +2839,6 @@ const SuggestedOrganismsTab = ({ token, isDark, onApprovalSuccess }) => {
       // Extract organism_data from the response
       const organizmData = response.data.organism_data || response.data;
       
-      // console.log('Approval Response:', response.data);
-      // console.log('Extracted Organism Data:', organizmData);
       
       // Transform to frontend format if needed
       const approvedData = {
@@ -2871,11 +2859,9 @@ const SuggestedOrganismsTab = ({ token, isDark, onApprovalSuccess }) => {
         images: organizmData.images || []
       };
       
-      // console.log('✅ Formatted Approved Data:', approvedData);
       
       // Call parent callback with organism data
       if (onApprovalSuccess) {
-        // console.log('📤 Calling onApprovalSuccess with:', approvedData);
         onApprovalSuccess(approvedData);
       }
       
@@ -3218,7 +3204,6 @@ const AddOrganismForm = ({ token, isDark, onSuccess, initialData }) => {
   // Auto-fill form when initialData is provided (from camera identification or approval)
   useEffect(() => {
     if (initialData && Object.keys(initialData).length > 0) {
-      // console.log('📥 useEffect triggered with initialData:', initialData);
       
       const newFormData = {
         name: initialData.name || '',
@@ -3238,12 +3223,10 @@ const AddOrganismForm = ({ token, isDark, onSuccess, initialData }) => {
         images: Array.isArray(initialData.images) ? initialData.images : []
       };
       
-      // console.log('✏️ Setting formData to:', newFormData);
       setFormData(newFormData);
       
       // Only auto-trigger AI agent if morphology/physiology are empty (camera flow, not approval flow)
       if (initialData.name && !initialData.morphology && !initialData.physiology) {
-        // console.log('🤖 Marking as camera flow - will auto-trigger AI agent for organism:', initialData.name);
         setAiOrganismName(initialData.name);
         setIsFromCameraFlow(true); // Mark that this is from camera, allow auto-trigger
         // The AI will be triggered in the next useEffect
@@ -3251,14 +3234,12 @@ const AddOrganismForm = ({ token, isDark, onSuccess, initialData }) => {
         setIsFromCameraFlow(false); // Not from camera, user will click Generate manually
       }
     } else {
-      // console.log('⚠️ initialData is empty or null:', initialData);
     }
   }, [initialData]);
 
   // Auto-trigger AI agent when aiOrganismName is set (from camera - only if name is long enough)
   useEffect(() => {
     if (aiOrganismName.trim().length >= 3 && !aiLoading && isFromCameraFlow) {
-      // console.log('🤖 Auto-triggering AI agent for camera flow:', aiOrganismName);
       handleAiComplete();
     }
   }, [aiOrganismName, isFromCameraFlow]);
@@ -3848,7 +3829,6 @@ const SuggestionModal = ({ isDark, onClose, token }) => {
     setSuccessMessage('');
 
     try {
-      // console.log('📤 Submitting suggestion with data:', formData);
       const response = await axios.post(`${API}/suggestions`, formData);
       
       if (response.status === 201 || response.status === 200) {
@@ -4278,15 +4258,10 @@ const UsersHistoryTab = ({ token, isDark }) => {
 
   const fetchSuggestions = async () => {
     try {
-      // console.log('📡 Fetching suggestions from:', `${API}/admin/suggestions`);
-      // console.log('🔑 Token:', token ? 'Present' : 'Missing');
       
       const response = await axios.get(`${API}/admin/suggestions`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      
-      console.log('✅ Response received:', response.data);
-      console.log('📊 Total suggestions:', response.data?.length || 0);
       
       // Sort by date descending (newest first)
       const sorted = response.data.sort((a, b) => 

@@ -28,7 +28,6 @@ export const askBiologyQuestion = async (question, context = null) => {
     
     // Check cache first
     if (responseCache.has(cleanQuestion)) {
-      console.log('📦 Using cached response');
       return {
         success: true,
         data: responseCache.get(cleanQuestion),

@@ -31,11 +31,6 @@ const BiotubeAdminPanel = ({ token, isDark }) => {
   })();
   const API = `${BACKEND_URL}/api`;
   
-  // Debug log
-  React.useEffect(() => {
-    console.log('[INIT] BiotubeAdminPanel - Using BACKEND_URL:', BACKEND_URL);
-  }, []);
-
   useEffect(() => {
     fetchData();
   }, [activeTab]);
@@ -58,8 +53,6 @@ const BiotubeAdminPanel = ({ token, isDark }) => {
           const res = await axios.get(`${API}/admin/biotube/suggestions`, {
             headers: { Authorization: `Bearer ${token}` }
           });
-          console.log('Suggestions API Response:', res.data);
-          console.log('Number of suggestions:', res.data?.length || 0);
           setSuggestions(Array.isArray(res.data) ? res.data : []);
         } catch (apiError) {
           console.error('Error fetching suggestions:', apiError);

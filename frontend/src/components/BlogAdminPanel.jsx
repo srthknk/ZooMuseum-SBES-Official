@@ -31,11 +31,6 @@ const BlogAdminPanel = ({ token, isDark }) => {
     : (process.env.REACT_APP_BACKEND_URL || 'https://zoomuseumsbes.onrender.com');
   const API = `${BACKEND_URL}/api`;
   
-  // Debug log
-  React.useEffect(() => {
-    console.log('BlogAdminPanel - Using BACKEND_URL:', BACKEND_URL);
-  }, []);
-
   useEffect(() => {
     fetchData();
   }, [activeTab]);
@@ -47,19 +42,16 @@ const BlogAdminPanel = ({ token, isDark }) => {
         const res = await axios.get(`${API}/admin/blogs/dashboard`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        console.log('Dashboard data:', res.data);
         setDashboard(res.data || {});
       } else if (activeTab === 'manage' || activeTab === 'add') {
         const res = await axios.get(`${API}/admin/blogs`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        console.log('Blogs data:', res.data);
         setBlogs(res.data || []);
       } else if (activeTab === 'suggestions') {
         const res = await axios.get(`${API}/admin/blogs/suggestions`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        console.log('Suggestions data:', res.data);
         setSuggestions(res.data || []);
       }
     } catch (error) {
@@ -78,11 +70,9 @@ const BlogAdminPanel = ({ token, isDark }) => {
 
     try {
       setGeneratingAI(true);
-      console.log('Generating blog with subject:', generateForm.subject);
       const res = await axios.post(`${API}/blogs/generate`, generateForm, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      console.log('Generated content:', res.data);
       setGeneratedContent(res.data);
       setCreateForm({
         title: res.data.title || `${res.data.subject}: A Comprehensive Guide`,

@@ -45,7 +45,6 @@ export const translateText = async (text, targetLang = 'en') => {
       translationCache[cacheKey] = translatedText;
       return translatedText;
     } else {
-      console.warn('Translation API error:', data);
       return text; // Return original text on error
     }
   } catch (error) {

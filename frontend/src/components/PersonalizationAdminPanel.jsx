@@ -29,7 +29,6 @@ const PersonalizationAdminPanel = ({ token, isDark }) => {
   // Sync formData with siteSettings when they change
   useEffect(() => {
     if (siteSettings && Object.keys(siteSettings).length > 0) {
-      console.log('🔄 Syncing formData with updated siteSettings:', siteSettings);
       setFormData({
         website_name: siteSettings.website_name || '',
         initiative_text: siteSettings.initiative_text || '',
@@ -116,7 +115,6 @@ const PersonalizationAdminPanel = ({ token, isDark }) => {
         updatePayload.logo_url = logoUrl;
       }
 
-      console.log('[SAVING] Saving settings:', updatePayload);
       await updateSiteSettings(updatePayload, token);
       
       // Refresh settings after save

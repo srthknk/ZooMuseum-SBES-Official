@@ -212,10 +212,8 @@ export async function trackVisitor() {
       });
       
       if (!response.ok) {
-        console.warn('Failed to track visitor:', response.statusText);
       }
     } catch (error) {
-      console.warn('Error sending visitor data:', error);
       // Don't throw - visitor tracking should not break the page
     }
   } catch (error) {
@@ -232,7 +230,6 @@ export function trackUserAction() {
     const currentCount = parseInt(sessionStorage.getItem('visitor_actions') || '0');
     sessionStorage.setItem('visitor_actions', (currentCount + 1).toString());
   } catch (error) {
-    console.warn('Error tracking action:', error);
   }
 }
 
