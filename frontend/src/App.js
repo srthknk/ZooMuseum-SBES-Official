@@ -59,6 +59,22 @@ const BACKEND_URL = (() => {
 
 const API = `${BACKEND_URL}/api`;
 
+const escapeHtml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#039;');
+
+const escapeJs = (value) => String(value ?? '')
+  .replace(/\\/g, '\\\\')
+  .replace(/'/g, "\\'")
+  .replace(/"/g, '\\"')
+  .replace(/</g, '\\x3c')
+  .replace(/>/g, '\\x3e')
+  .replace(/\u2028/g, '\\u2028')
+  .replace(/\u2029/g, '\\u2029');
+
 // Configure axios with longer timeout
 axios.defaults.timeout = 30000; // 30 seconds for long operations
 
@@ -1956,10 +1972,10 @@ const PrintQRCodesTab = ({ organisms, isDark }) => {
         const qrDataUrl = qrDataUrls[index];
         htmlContent += `
           <div class="qr-container">
-            <div class="organism-name">${organism.name}</div>
-            <div class="organism-species">${organism.scientific_name || 'N/A'}</div>
+            <div class="organism-name">${escapeHtml(organism.name)}</div>
+            <div class="organism-species">${escapeHtml(organism.scientific_name || 'N/A')}</div>
             <div class="qr-code-wrapper">
-              ${qrDataUrl ? `<img src="${qrDataUrl}" alt="QR Code for ${organism.name}"/>` : '<div style="width:110px;height:110px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:10px;">QR Error</div>'}
+              ${qrDataUrl && /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(qrDataUrl) ? `<img src="${qrDataUrl}" alt="QR Code for ${escapeHtml(organism.name)}"/>` : '<div style="width:110px;height:110px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:10px;">QR Error</div>'}
             </div>
           </div>
         `;
@@ -4065,7 +4081,7 @@ const PrintOrganismModal = ({ organism, isDark, onClose }) => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Print ${organism.name}</title>
+          <title>Print ${escapeHtml(organism.name)}</title>
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <style>
             * {
@@ -4155,18 +4171,18 @@ const PrintOrganismModal = ({ organism, isDark, onClose }) => {
         </head>
         <body>
           <div class="print-container">
-            <h1>${organism.name}</h1>
-            <div class="scientific-name">${organism.scientific_name}</div>
+            <h1>${escapeHtml(organism.name)}</h1>
+            <div class="scientific-name">${escapeHtml(organism.scientific_name)}</div>
             <div class="qr-code" id="qr-placeholder"></div>
             <div class="footer">
               <p>ZooMuseum Collection</p>
-              <p>${istDate}</p>
+              <p>${escapeHtml(istDate)}</p>
             </div>
           </div>
           <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
           <script>
             new QRCode(document.getElementById("qr-placeholder"), {
-              text: "${window.location.origin}/organism/${organism.id}",
+              text: "${escapeJs(`${window.location.origin}/organism/${organism.id}`)}",
               width: 180,
               height: 180,
               colorDark: "#000000",

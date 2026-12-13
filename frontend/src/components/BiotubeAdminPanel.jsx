@@ -2,6 +2,13 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { formatDateIST } from '../utils/dateFormatter';
 
+const escapeHtml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#039;');
+
 const BiotubeAdminPanel = ({ token, isDark }) => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [dashboard, setDashboard] = useState(null);
@@ -492,7 +499,7 @@ const BiotubeAdminPanel = ({ token, isDark }) => {
                                   printWindow.document.write(`
                                     <html>
                                       <head>
-                                        <title>${video.title}</title>
+                                        <title>${escapeHtml(video.title)}</title>
                                         <style>
                                           body { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: Arial; }
                                           h2 { margin: 20px 0 10px; text-align: center; }
@@ -501,8 +508,8 @@ const BiotubeAdminPanel = ({ token, isDark }) => {
                                         </style>
                                       </head>
                                       <body>
-                                        <h2>${video.title}</h2>
-                                        <img src="${video.qr_code}" alt="QR Code" />
+                                        <h2>${escapeHtml(video.title)}</h2>
+                                        ${/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(video.qr_code) ? `<img src="${video.qr_code}" alt="QR Code" />` : '<p>Invalid QR code</p>'}
                                         <p>Scan to watch this video</p>
                                       </body>
                                     </html>

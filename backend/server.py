@@ -36,6 +36,10 @@ except ImportError:
 # IST Timezone Configuration
 IST = pytz.timezone('Asia/Kolkata')
 
+JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "").strip()
+if os.environ.get("ENVIRONMENT", "").lower() in {"production", "prod"} and len(JWT_SECRET_KEY) < 32:
+    raise RuntimeError("JWT_SECRET_KEY must contain at least 32 characters in production")
+
 def get_ist_now():
     """Get current time in IST (Indian Standard Time) UTC+5:30"""
     return datetime.now(IST).isoformat()
@@ -721,6 +725,11 @@ async def verify_admin_token(credentials: HTTPAuthorizationCredentials = Depends
         raise HTTPException(status_code=401, detail="Admin session is invalid or expired")
     return session
 
+async def verify_superadmin_token(current_session: dict = Depends(verify_admin_token)):
+    if current_session.get("role") != "superadmin":
+        raise HTTPException(status_code=403, detail="Superadmin access required")
+    return current_session
+
 def verify_gmail_token(authorization: str = Header(None)):
     """
     Verify Gmail JWT token and return user info.
@@ -737,7 +746,13 @@ def verify_gmail_token(authorization: str = Header(None)):
         token = parts[1]
         
         try:
-            payload = jwt.decode(token, os.environ.get("JWT_SECRET_KEY", "biomuseum-secret"), algorithms=["HS256"])
+            payload = jwt.decode(
+                token,
+                JWT_SECRET_KEY or "biomuseum-development-only-key",
+                algorithms=["HS256"],
+                issuer="zoomuseum",
+                audience="zoomuseum-users",
+            )
             return payload
         except jwt.ExpiredSignatureError:
             raise HTTPException(status_code=401, detail="Token expired")
@@ -752,8 +767,36 @@ def verify_gmail_token(authorization: str = Header(None)):
 # Create app and router
 app = FastAPI()
 
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=(self)"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    if os.environ.get("ENVIRONMENT", "").lower() in {"production", "prod"}:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+
+@app.exception_handler(HTTPException)
+async def secure_http_exception_handler(request: Request, exc: HTTPException):
+    detail = exc.detail
+    if exc.status_code >= 500:
+        detail = "An internal error occurred"
+    return Response(
+        content=json.dumps({"detail": detail}),
+        status_code=exc.status_code,
+        media_type="application/json",
+        headers=exc.headers,
+    )
+
 # Configure CORS early - right after app creation
-cors_origins = os.environ.get('CORS_ORIGINS', 'http://localhost:3000,http://localhost:3001,http://localhost:5173').split(',')
+cors_origins = os.environ.get(
+    'CORS_ORIGINS',
+    'http://localhost:3000,http://localhost:3001,http://localhost:5173,https://zoomuseumsb.vercel.app'
+).split(',')
 cors_origins = [origin.strip() for origin in cors_origins if origin.strip()]
 print(f"[CORS] Configured allowed origins: {cors_origins}")
 
@@ -761,8 +804,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
 )
 
 # ==================== HEALTH CHECK ENDPOINT ====================
@@ -980,7 +1023,7 @@ async def search_organisms(q: str):
 
 # Pydantic model for AI organism generation request
 class OrganismNameRequest(BaseModel):
-    organism_name: str = Field(..., description="Common name of the organism")
+    organism_name: str = Field(..., min_length=1, max_length=100)
 
 # AI Image Generation Endpoint - Generate images for an organism
 @api_router.post("/admin/organisms/ai-generate-images")
@@ -1020,7 +1063,7 @@ async def generate_organism_images(request: OrganismNameRequest, _: bool = Depen
 
 # AI Endpoint - Generate organism data using Gemini
 @api_router.post("/admin/organisms/ai-complete")
-async def generate_organism_data_ai(request: OrganismNameRequest):
+async def generate_organism_data_ai(request: OrganismNameRequest, current_session: dict = Depends(verify_admin_token)):
     """
     Generate organism data using Google Gemini AI.
     Admin only needs to provide the organism name.
@@ -1760,7 +1803,17 @@ async def gmail_login(request: GoogleLoginRequest):
             "name": name,
             "exp": datetime.now(IST) + timedelta(days=30)  # 30-day expiration
         }
-        jwt_token = jwt.encode(payload, os.environ.get("JWT_SECRET_KEY", "biomuseum-secret"), algorithm="HS256")
+        payload.update({
+            "iss": "zoomuseum",
+            "aud": "zoomuseum-users",
+            "iat": datetime.now(timezone.utc),
+            "jti": str(uuid.uuid4()),
+        })
+        jwt_token = jwt.encode(
+            payload,
+            JWT_SECRET_KEY or "biomuseum-development-only-key",
+            algorithm="HS256",
+        )
         
         # Update token in database
         await gmail_users_collection.update_one(
@@ -1807,7 +1860,13 @@ async def verify_token(authorization: str = Header(None)):
         
         # Verify token
         try:
-            payload = jwt.decode(token, os.environ.get("JWT_SECRET_KEY", "biomuseum-secret"), algorithms=["HS256"])
+            payload = jwt.decode(
+                token,
+                JWT_SECRET_KEY or "biomuseum-development-only-key",
+                algorithms=["HS256"],
+                issuer="zoomuseum",
+                audience="zoomuseum-users",
+            )
         except jwt.ExpiredSignatureError:
             raise HTTPException(status_code=401, detail="Token expired")
         except jwt.InvalidTokenError:
@@ -1815,8 +1874,8 @@ async def verify_token(authorization: str = Header(None)):
         
         # Get user from database
         user = await gmail_users_collection.find_one({"id": payload["sub"]})
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+        if not user or not user.get("is_active", False) or user.get("jwt_token") != token:
+            raise HTTPException(status_code=401, detail="Token is revoked or inactive")
         
         # Update last_active
         await gmail_users_collection.update_one(
@@ -1856,12 +1915,18 @@ async def get_current_user(authorization: str = Header(None)):
         token = parts[1]
         
         try:
-            payload = jwt.decode(token, os.environ.get("JWT_SECRET_KEY", "biomuseum-secret"), algorithms=["HS256"])
+            payload = jwt.decode(
+                token,
+                JWT_SECRET_KEY or "biomuseum-development-only-key",
+                algorithms=["HS256"],
+                issuer="zoomuseum",
+                audience="zoomuseum-users",
+            )
         except:
             return None
         
         user = await gmail_users_collection.find_one({"id": payload["sub"]})
-        if not user:
+        if not user or not user.get("is_active", False) or user.get("jwt_token") != token:
             return None
         
         return GmailUserResponse(
@@ -1894,11 +1959,20 @@ async def logout(authorization: str = Header(None)):
         token = parts[1]
         
         try:
-            payload = jwt.decode(token, os.environ.get("JWT_SECRET_KEY", "biomuseum-secret"), algorithms=["HS256"])
-        except:
+            payload = jwt.decode(
+                token,
+                JWT_SECRET_KEY or "biomuseum-development-only-key",
+                algorithms=["HS256"],
+                issuer="zoomuseum",
+                audience="zoomuseum-users",
+            )
+        except jwt.InvalidTokenError:
             raise HTTPException(status_code=401, detail="Invalid token")
         
         # Mark user as inactive
+        user = await gmail_users_collection.find_one({"id": payload["sub"]})
+        if not user or user.get("jwt_token") != token:
+            raise HTTPException(status_code=401, detail="Token is revoked or already logged out")
         result = await gmail_users_collection.update_one(
             {"id": payload["sub"]},
             {"$set": {"is_active": False, "jwt_token": None}}
@@ -1931,7 +2005,7 @@ async def upload_file(file: UploadFile = File(...), _: bool = Depends(verify_adm
             raise HTTPException(status_code=400, detail="No file provided")
         
         # Validate file type
-        allowed_extensions = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.pdf', '.doc', '.docx', '.txt'}
+        allowed_extensions = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
         file_ext = Path(file.filename).suffix.lower()
         
         if file_ext not in allowed_extensions:
@@ -1946,6 +2020,20 @@ async def upload_file(file: UploadFile = File(...), _: bool = Depends(verify_adm
         
         if len(file_content) > max_size:
             raise HTTPException(status_code=400, detail="File size exceeds 5MB limit")
+
+        image_signatures = {
+            b"\xff\xd8\xff": ".jpg",
+            b"\x89PNG\r\n\x1a\n": ".png",
+            b"GIF87a": ".gif",
+            b"GIF89a": ".gif",
+            b"RIFF": ".webp",
+        }
+        detected_type = next(
+            (signature for signature in image_signatures if file_content.startswith(signature)),
+            None,
+        )
+        if detected_type is None:
+            raise HTTPException(status_code=400, detail="Invalid or unsupported image file")
         
         # Generate unique filename
         file_id = str(uuid.uuid4())
@@ -4384,7 +4472,7 @@ async def request_change(note_id: str, request: ConfigNoteChangeRequest, _: bool
 
 # Approve or reject change request (superadmin only)
 @api_router.post("/admin/config-notes/change-request/{change_request_id}/approve")
-async def approve_change_request(change_request_id: str, approval: ConfigNoteChangeApproval, _: bool = Depends(verify_admin_token)):
+async def approve_change_request(change_request_id: str, approval: ConfigNoteChangeApproval, current_session: dict = Depends(verify_superadmin_token)):
     """
     Approve or reject a change request for a locked config note.
     Superadmin only.
@@ -4416,10 +4504,11 @@ async def approve_change_request(change_request_id: str, approval: ConfigNoteCha
         
         if approval.approved:
             # Approve and apply the change
+            approved_by = current_session["username"]
             update_changes = {
                 "value": change_request.get("new_value"),
                 "updated_at": now,
-                "updated_by": approval.approved_by or "superadmin"
+                "updated_by": approved_by
             }
             
             await config_notes_collection.update_one(
@@ -4435,7 +4524,7 @@ async def approve_change_request(change_request_id: str, approval: ConfigNoteCha
                 {
                     "$set": {
                         "change_requests.$.status": "approved",
-                        "change_requests.$.approved_by": approval.approved_by or "superadmin",
+                        "change_requests.$.approved_by": approved_by,
                         "change_requests.$.approved_at": now,
                         "change_requests.$.approval_reason": approval.approval_reason
                     }
@@ -4450,7 +4539,7 @@ async def approve_change_request(change_request_id: str, approval: ConfigNoteCha
                 {
                     "$set": {
                         "change_requests.$.status": "rejected",
-                        "change_requests.$.approved_by": approval.approved_by or "superadmin",
+                        "change_requests.$.approved_by": approved_by,
                         "change_requests.$.approved_at": now,
                         "change_requests.$.approval_reason": approval.approval_reason
                     }
