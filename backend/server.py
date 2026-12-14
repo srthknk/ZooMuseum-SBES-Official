@@ -769,7 +769,46 @@ app = FastAPI()
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    response = await call_next(request)
+    path = request.url.path
+    maintenance_exempt = (
+        path == "/api/maintenance/status"
+        or path.startswith("/api/maintenance/admin/")
+        or path.startswith("/api/admin/")
+    )
+
+    if path.startswith("/api/") and not maintenance_exempt:
+        try:
+            if maintenance_controls is None:
+                raise RuntimeError("Maintenance status storage is unavailable")
+
+            maintenance_doc = await maintenance_controls.find_one(
+                {"_id": "biomuseum-main"},
+                {"status": 1},
+            )
+        except Exception:
+            logging.exception("Unable to verify maintenance access status")
+            response = Response(
+                content=json.dumps({"detail": "Website access is temporarily unavailable."}),
+                status_code=503,
+                media_type="application/json",
+            )
+        else:
+            status = maintenance_doc.get("status", "paid") if maintenance_doc else "paid"
+            if status in {"unpaid", "due"}:
+                response = Response(
+                    content=json.dumps({
+                        "detail": "Website access is temporarily restricted for maintenance.",
+                        "maintenance": True,
+                        "status": status,
+                    }),
+                    status_code=423,
+                    media_type="application/json",
+                )
+            else:
+                response = await call_next(request)
+    else:
+        response = await call_next(request)
+
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
