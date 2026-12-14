@@ -90,6 +90,9 @@ const MaintenancePopup = ({ backendUrl = null, isDark = false }) => {
   const title = isUnpaid ? 'Service action required' : isDue ? 'Maintenance payment due' : 'Service notice';
   const amountDue = status?.charges == null ? null : Number(status.charges);
   const nextBillingDate = status?.next_billing_date ? new Date(status.next_billing_date) : null;
+  const popupMessage = (status?.message || 'Please contact the administrator for assistance.')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\n{2,}/g, '\n');
 
   return (
     <div className="maintenance-popup-overlay-premium">
@@ -127,7 +130,7 @@ const MaintenancePopup = ({ backendUrl = null, isDark = false }) => {
               <i className={`fas ${isUnpaid ? 'fa-circle-exclamation' : 'fa-circle-info'}`}></i>
             </span>
             <p className="popup-message-premium" id="maintenance-popup-message">
-              {status?.message || 'Please contact the administrator for assistance.'}
+              {popupMessage}
             </p>
           </div>
 

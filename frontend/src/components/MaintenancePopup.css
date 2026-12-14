@@ -5,10 +5,11 @@
   display: grid;
   place-items: center;
   overflow-y: auto;
-  padding: 24px;
-  background: rgba(15, 23, 42, 0.62);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
+  box-sizing: border-box;
+  padding: clamp(16px, 3vh, 32px);
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   animation: maintenance-overlay-in 180ms ease-out both;
 }
 
@@ -21,9 +22,9 @@
   --popup-accent: #16834a;
   --popup-accent-dark: #10683a;
   position: relative;
-  width: min(100%, 560px);
-  max-height: min(760px, calc(100dvh - 48px));
-  overflow-y: auto;
+  width: min(100%, 760px);
+  box-sizing: border-box;
+  overflow: visible;
   color: var(--popup-text);
   background: var(--popup-bg);
   border: 1px solid var(--popup-border);
@@ -59,7 +60,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 26px 28px 20px;
+  padding: 22px 26px 16px;
 }
 
 .popup-icon-premium {
@@ -176,15 +177,15 @@
 
 .popup-content-premium {
   display: grid;
-  gap: 18px;
-  padding: 0 28px 22px;
+  gap: 14px;
+  padding: 0 26px 18px;
 }
 
 .message-section-premium {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 17px 18px;
+  padding: 14px 16px;
   background: var(--popup-surface);
   border: 1px solid var(--popup-border);
   border-radius: 16px;
@@ -217,7 +218,7 @@
   margin: 0;
   color: var(--popup-text);
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -347,7 +348,7 @@
 .popup-footer-premium {
   display: flex;
   gap: 10px;
-  padding: 0 28px 20px;
+  padding: 0 26px 17px;
 }
 
 .popup-button-primary-premium,
@@ -438,13 +439,11 @@
 
 @media (max-width: 540px) {
   .maintenance-popup-overlay-premium {
-    align-items: end;
     padding: 12px;
   }
 
   .maintenance-popup-container-premium {
     width: 100%;
-    max-height: calc(100dvh - 24px);
     border-radius: 21px;
   }
 
@@ -506,10 +505,6 @@
     padding: 8px;
   }
 
-  .maintenance-popup-container-premium {
-    max-height: calc(100dvh - 16px);
-  }
-
   .popup-header-premium {
     padding-right: 14px;
     padding-left: 14px;
@@ -519,6 +514,32 @@
   .popup-footer-premium {
     padding-right: 14px;
     padding-left: 14px;
+  }
+}
+
+@media (max-height: 700px) {
+  .maintenance-popup-overlay-premium {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .popup-header-premium {
+    padding-top: 15px;
+    padding-bottom: 12px;
+  }
+
+  .popup-content-premium {
+    gap: 10px;
+    padding-bottom: 13px;
+  }
+
+  .message-section-premium {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
+  .popup-footer-premium {
+    padding-bottom: 12px;
   }
 }
 
