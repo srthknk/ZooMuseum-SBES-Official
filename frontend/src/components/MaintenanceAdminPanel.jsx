@@ -887,13 +887,13 @@ const MaintenanceAdminPanel = ({ isDark = false }) => {
                   <div>
                     <label className={`block text-sm font-bold mb-3 uppercase tracking-wide ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                       <i className="fas fa-sticky-note text-purple-600 mr-2"></i>
-                      Admin Note
+                      Popup Message
                     </label>
                     <textarea
                       name="admin_note"
                       value={updateForm.admin_note}
                       onChange={handleUpdateFormChange}
-                      placeholder="Add any internal notes about this status change..."
+                      placeholder="Write the message visitors should see in the unpaid or due popup..."
                       rows="4"
                       className={`w-full px-4 py-3 rounded-lg border transition resize-none ${
                         isDark

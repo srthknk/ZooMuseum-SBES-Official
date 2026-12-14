@@ -3695,11 +3695,12 @@ async def admin_update_maintenance_status(
             "unpaid": "Backend Maintenance",
             "due": "Maintenance payment is due."
         }
+        popup_message = update.admin_note.strip() or status_messages[update.status]
         
         # Update or create the maintenance record
         update_data = {
             "status": update.status,
-            "message": status_messages.get(update.status, ""),
+            "message": popup_message,
             "admin_note": update.admin_note,
             "next_billing_date": update.next_billing_date,
             "charges": update.charges,
@@ -3831,7 +3832,7 @@ async def get_maintenance_status_public():
             }
         
         status = maintenance_doc.get("status", "paid")
-        message = maintenance_doc.get("message", "")
+        message = (maintenance_doc.get("admin_note") or "").strip() or maintenance_doc.get("message", "")
         charges = maintenance_doc.get("charges")
         
         # Determine display rules
