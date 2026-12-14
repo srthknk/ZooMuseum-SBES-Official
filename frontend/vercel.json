@@ -9,7 +9,7 @@
   "proxy": {
     "entrypoint": "proxy.js",
     "matcher": [
-      "/((?!api(?:/|$)|static(?:/|$)|admin(?:/|$)|maintenance(?:/|$)|_vercel(?:/|$)).*)"
+      "/((?!api(?:/|$)|static(?:/|$)|admin(?:/|$)|maintenance(?:/|$)|_vercel(?:/|$)|.*\\.[^/]+$).*)"
     ]
   },
 
